@@ -1,3 +1,6 @@
 {
-  "url": "https://script.google.com/macros/s/AKfycbzueGxHLsyj_7tKdm4nXPFFfPcdDLocF8zdPEly0Wj8p78Yn3q0yC7mzuNosYCfxlXu/exec"
+  "batches": [
+    { "id": "b1", "name": "Batch 1", "url": "https://script.google.com/macros/s/AKfycbzueGxHLsyj_7tKdm4nXPFFfPcdDLocF8zdPEly0Wj8p78Yn3q0yC7mzuNosYCfxlXu/exec" },
+    { "id": "b2", "name": "Batch 2", "url": "" }
+  ]
 }

@@ -7,6 +7,7 @@
 //   status -> every minute: chat versions (badge), the shares of my team and the days the trainer opened for sharing
 // The trainer puts trainees in teams on the Teams page (#/teams) or in the Roster tab (column E).
 import type { Share } from './share';
+import { key as batchKey } from './batch';
 
 export interface OnlinePerson { name: string; seat: number; team: string; trainer: boolean; mission: string; me: boolean; ago: number }
 export interface ChatVer { ver: number; last: number }
@@ -85,7 +86,7 @@ export class Social {
   }
 
   // last message id seen per channel, kept per account on this computer
-  private seenKey() { return `ctm-chat-seen:${this.email()}`; }
+  private seenKey() { return batchKey(`ctm-chat-seen:${this.email()}`); }
   private seen(): Record<string, number> { try { return JSON.parse(localStorage.getItem(this.seenKey()) || '{}'); } catch { return {}; } }
   private markSeen(ch: string, id: number) {
     const s = this.seen(); if ((s[ch] ?? 0) >= id) return;

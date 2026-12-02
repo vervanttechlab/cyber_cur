@@ -60,6 +60,24 @@ STEP 6 — CONNECT THE LAB
      the lab shows their seat after they sign in.
   (To test without rebuilding: open the web lab with  ?sync=<your /exec URL>  at the end of the link.)
 
+----------------------------------------------------------------
+A NEW BATCH (another class, kept fully separate)
+  Each batch has its OWN Sheet and its own /exec URL, so rosters, seats (1-40 again), progress, submissions,
+  teams and chat never mix. Batch 1's Sheet and URL do not change.
+  1. Make a new blank Sheet (e.g. "CTM Virtual Lab - Progress - Batch 2"), then do STEPS 1-5 above in it
+     (paste the same Code.gs, run setup, Settings, Roster, deploy). Set Require Roster = YES and fill the
+     Roster first, so only Batch 2 emails can sign in there.
+  2. Put its /exec URL in lab/src/sync.config.json, in the Batch 2 entry:
+       { "batches": [ { "id": "b1", "name": "Batch 1", "url": "<Batch 1 URL, unchanged>" },
+                      { "id": "b2", "name": "Batch 2", "url": "<new /exec URL>" } ] }
+     then  npm run publish:web  (no new .exe needed).
+  3. Give Batch 2 this link:   https://vervanttechlab.github.io/ctm-virtual-lab/?batch=b2
+     The computer remembers the batch. The sign-in screen also shows "Your batch" (default Batch 1), which is how
+     .exe users pick Batch 2. The plain link stays Batch 1, so Batch 1 trainees change nothing.
+  4. You (trainer): menu (=) > Batch: switch between batches. Each batch has its own sign-in on your computer;
+     the Trainer board and Class report show only the batch you are in (its name is on the board).
+  Both Sheets send codes from your Gmail and share its daily email limit.
+
 UPDATING Code.gs LATER: Deploy > Manage deployments > Edit > Version: New version > Deploy (URL stays).
 
 ----------------------------------------------------------------
