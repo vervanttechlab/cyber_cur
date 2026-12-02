@@ -1,3 +1,4 @@
+import { key as batchKey } from './batch';
 // Per-trainee lab state, saved in the browser (or the Electron app's storage). Never required to work:
 // if storage is blocked the lab still runs, it just won't remember progress after a reload.
 
@@ -54,7 +55,8 @@ export interface LabState {
   log: LogEntry[];
 }
 
-const KEY = 'ctm-virtual-lab:v1';
+// Batch 1 keeps 'ctm-virtual-lab:v1'; other batches save under their own key (src/ui/batch.ts).
+const KEY = batchKey('ctm-virtual-lab:v1');
 
 export function emptyState(name: string, seat: number, missionId: string): LabState {
   return { version: 1, name, seat, missionId, done: {}, ws: {}, evidence: [], notes: '', log: [] };
