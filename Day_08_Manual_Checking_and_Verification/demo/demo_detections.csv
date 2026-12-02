@@ -1,0 +1,4 @@
+detection_id,host,threat,original_name,sample,console_sha256
+DV-1,LIB-PC-02,Ransom:Win32/Crypt9.A,winhelper.exe,samples/DV-1_winhelper.exe.sample,16f374d7e94e1396cc26eb9f3474766ac12bdb5dd5f3531d495375bd0fa7d6bb
+DV-2,REG-PC-01,Trojan:Win32/Uwamson.A!ml,gradebook_sync.exe,samples/DV-2_gradebook_sync.exe.sample,7090719ab80f0a7a7d5cc16ae008befcd0c31ae8c20dfaeb362229d91fdd6407
+DV-3,MKT-PC-04,Virus:Win32/Sality.AT,photoeditor_setup.exe,samples/DV-3_photoeditor_setup.exe.sample,0ea7ecdedc507328c46653edac58f919e6f02526cdb1fad893b74e9e8d9c9d1a

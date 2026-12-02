@@ -1,0 +1,6 @@
+detection_id,host,threat,original_name,sample,console_sha256
+V-01,LOAN-PC-08,Trojan:Win32/Wacatac.B!ml,invoice_scan.exe,samples/V-01_invoice_scan.exe.sample,dd4fbfe5569dc2ac26b78c85c123cc86c5b6ebd2a9f297ad350ef5f24fa07c72
+V-02,IT-PC-01,Virus:Win32/Expiro.gen!F,putty.exe,samples/V-02_putty.exe.sample,62446fda88e584be15cafa2bd5220d4dc0d6cb9d08237fb6e64f169182f75a86
+V-03,HR-LT-07,Trojan:Win32/Agent.QX,payslip_viewer.exe,samples/V-03_payslip_viewer.exe.sample,ad5724b511ab6a040256961412e98b2ffe1932c7849728b1b643e0191db76f2e
+V-04,FIN-PC-03,Ransom:Win32/Lockd.A,svcupd.exe,samples/V-04_svcupd.exe.sample,0fdb2c11e57f17196b62af92f67744c81b42116a37da64dbd3d22b13f057108c
+V-05,PAY-PC-02,Trojan:Win32/Phonzy.A!ml,sync.exe,samples/V-05_sync.exe.sample,200a6193e86043d76b9606825d0cdd1cf420afdf0c95d3faf82696467102206a

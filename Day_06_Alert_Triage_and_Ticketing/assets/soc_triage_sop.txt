@@ -1,0 +1,80 @@
+SOC-SOP-02  ALERT ASSESSMENT AND TICKETING  (training SOP, lab.local)
+Version 1.0  -  follows SOC-SOP-01 (intake). Applies to every Level I analyst.
+All times are Philippine Standard Time (PHT, UTC+8).
+
+Assess every received alert against the PRE-IDENTIFIED CRITERIA, in this order:
+  STEP 1 ROUTINE   - is it expected, approved activity?
+  STEP 2 DETECTION - what does the evidence show happened?
+  STEP 3 THREAT    - how dangerous is it?
+  STEP 4 ASSET     - how important is the affected computer? (asset_inventory.csv)
+  STEP 5 PRIORITY and TICKET
+
+========================================================================
+STEP 1  ROUTINE CRITERIA  (check first; a routine match ends the assessment)
+========================================================================
+RT1  Security solution updates (Defender signatures, Wazuh rules).
+RT2  Internal vulnerability scans from SCAN-01 (10.10.1.60),
+     Tuesday and Thursday 08:00-10:00.
+RT3  External vulnerability scan by the approved vendor from 198.51.100.23,
+     Thursday 09:00-11:00 (change CHG-1142).
+RT4  Backups by scbackup.exe (SafeCopy, signed).
+RT5  Work covered by an APPROVED change in change_calendar.txt: same host,
+     same person, inside the change window.
+RT6  Agent keep-alive and health messages.
+Routine = record it with the RT code. No ticket.
+
+========================================================================
+STEP 2  DETECTION CRITERIA  (read the details, not only the rule name)
+========================================================================
+CONFIRMED       the evidence shows the malicious activity HAPPENED: the
+                program ran, the logon succeeded, data left, files changed.
+                (also called a TRUE POSITIVE)
+BLOCKED         a real malicious attempt, but a security solution STOPPED it
+                before it took effect: denied, blocked, quarantined before
+                it ran.
+FALSE POSITIVE  the alert fired, but the evidence shows the activity was
+                NOT malicious.
+RED FLAGS (SOC-SOP-01 Section C: ransomware, PE infection) always count as
+CONFIRMED, even when one of their steps was quarantined or blocked: the
+ransomware or the infection is already on the network.
+
+========================================================================
+STEP 3  THREAT CRITERIA
+========================================================================
+Critical  a red flag from SOC-SOP-01 Section C (ransomware, PE infection).
+High      a confirmed compromise of an account or a host, or sensitive data
+          that left the organization.
+Medium    an attack attempt against us that was blocked or failed; malware
+          quarantined before it ran.
+Low       nuisance: potentially unwanted apps (PUA), adware, internet noise
+          blocked at the edge.
+
+========================================================================
+STEP 4  ASSET TIER  (asset_inventory.csv; use the AFFECTED computer)
+========================================================================
+Tier 1  business-critical (domain controller, core banking, payroll,
+        servers, the public website, the internet firewall)
+Tier 2  business computers (staff workstations and laptops)
+Tier 3  low impact (isolated test and lab machines)
+
+========================================================================
+STEP 5  PRIORITY MATRIX and TICKET RULES
+========================================================================
+                 Tier 1   Tier 2   Tier 3
+   Critical       P1       P1       P1
+   High           P1       P2       P2
+   Medium         P2       P3       P3
+   Low            P3       P4       P4
+Response target: P1 15 minutes (call the Shift Lead) - P2 1 hour - P3 4 hours
+                 - P4 next business day.
+Priority is set for CONFIRMED and BLOCKED alerts. False positives and
+routine alerts get no priority.
+
+TICKET RULES (PC 1.5: issue a ticket upon CONFIRMATION of detection)
+T1  CONFIRMED -> issue an incident ticket (ticket_template.txt).
+T2  ONE ticket per incident. Alerts and reports about the same incident
+    (same host or same attacker, same story) are LINKED to that one ticket.
+T3  BLOCKED -> record in the shift log with its priority. No ticket unless
+    the Shift Lead asks.
+T4  FALSE POSITIVE -> record in the shift log and request rule tuning.
+T5  ROUTINE -> record in the shift log with the RT code.

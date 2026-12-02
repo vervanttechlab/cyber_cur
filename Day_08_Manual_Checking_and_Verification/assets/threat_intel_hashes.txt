@@ -1,0 +1,7 @@
+# Threat intelligence feed (lab): SHA-256  detection
+092681cffdf3ae5d2e5bbeb9460d90ac539696b671169dfdc84b784572010096  Trojan:Win32/Feed.2
+0fdb2c11e57f17196b62af92f67744c81b42116a37da64dbd3d22b13f057108c  Ransom:Win32/Lockd.A
+ad5724b511ab6a040256961412e98b2ffe1932c7849728b1b643e0191db76f2e  Trojan:Win32/Agent.QX
+b7b1e2f4973b5a586b7c7c7f4321d0c4d36b02d0e0343263dc2f496d013eb03b  Trojan:Win32/Feed.0
+cf3b4209502786bb61466f93681855d2d10a1f824c375d2362d3aaf40ff13db5  Trojan:Win32/Feed.1
+dd4fbfe5569dc2ac26b78c85c123cc86c5b6ebd2a9f297ad350ef5f24fa07c72  Trojan:Win32/Wacatac.B!ml

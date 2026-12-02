@@ -1,0 +1,9 @@
+detection_id,host,threat,severity,path,last_action
+D7-01,FIN-PC-03,Ransom:Win32/Lockd.A,Severe,C:\Users\lmanalo\AppData\Local\Temp\svcupd.exe,Blocked (process stopped)
+D7-02,LOAN-PC-08,Trojan:Win32/Wacatac.B!ml,High,C:\Users\aramos\Downloads\invoice_scan.exe,None
+D7-03,HR-LT-07,Trojan:Win32/Agent.QX,High,C:\Users\mreyes\Desktop\payslip_viewer.exe,Quarantine
+D7-04,DEV-PC-02,PUA:Win32/Presenoker,Low,C:\Users\dev\Downloads\FreeConverterSetup.exe,Allowed
+D7-05,IT-PC-01,Virus:Win32/Expiro.gen!F,High,C:\Users\rmendoza\Tools\putty.exe,Remove
+D7-06,ADM-PC-02,Rootkit:Win64/Zerobit.A,Severe,Boot sector (disk 0),Failed
+D7-07,PAY-PC-02,Trojan:Win32/Phonzy.A!ml,Severe,C:\Users\jreyes\AppData\Roaming\sync.exe,None
+D7-08,QA-PC-05,Virus:Win32/Neshta.A,High,\\FS-01\Installers\officetools_setup.exe,Quarantine

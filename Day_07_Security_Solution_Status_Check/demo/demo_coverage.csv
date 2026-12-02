@@ -1,0 +1,6 @@
+host,av_defender,edr_falcon,siem_wazuh
+SIS-01,Installed,Installed,Installed
+REG-PC-01,Installed,Installed,Installed
+LIB-PC-02,Installed,Not installed,Installed
+PORTAL-01,N/A,Installed,Not installed
+LAB-PC-15,Installed,Not installed,Installed

@@ -1,0 +1,21 @@
+host,ip,role,department,tier
+DC-01,10.10.1.10,Domain controller,IT,1
+FS-01,10.10.1.20,File server (Finance and Installers shares),IT,1
+FS-02,10.10.1.21,Backup server,IT,1
+CORE-DB-01,10.10.1.30,Core banking database,IT,1
+SCAN-01,10.10.1.60,Internal vulnerability scanner,IT,2
+WEB-01,172.16.10.5,Public loan application website,Digital,1
+EDGE-FW-01,203.0.113.10,Internet firewall,IT,1
+VPN-GW-01,203.0.113.20,Company VPN gateway (Davao data center),IT,1
+PAY-PC-02,10.10.20.42,Payroll workstation,HR,1
+FIN-PC-03,10.10.20.43,Accounting workstation,Finance,2
+HR-LT-07,10.10.20.47,HR laptop,HR,2
+ENG-PC-11,10.10.20.61,Engineering workstation,Engineering,2
+QA-PC-05,10.10.20.65,QA workstation,Engineering,2
+MKT-PC-09,10.10.20.66,Marketing workstation,Marketing,2
+LOAN-PC-08,10.10.20.78,Loans workstation,Loans,2
+LOAN-PC-03,10.10.20.73,Loans workstation,Loans,2
+IT-PC-01,10.10.20.11,IT security workstation,IT,2
+ADM-PC-02,10.10.20.12,IT admin workstation,IT,2
+WKS-LAB-*,10.10.20.101-140,Training lab workstations,Training,2
+DEV-PC-02,10.10.40.12,Developer test PC (isolated lab VLAN),Engineering,3

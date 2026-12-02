@@ -1,0 +1,132 @@
+PRESENTATION BUILD PROMPT — DAY 05
+======================================================================
+
+Copy everything below this line into your AI presentation tool (Claude, Gamma,
+Copilot in PowerPoint, Canva Magic Design, etc.).
+
+------------------------------------------------------------------------
+
+You are an expert TVET instructional designer and cybersecurity trainer.
+Build a professional, classroom-ready slide presentation for the session
+described below.
+
+SESSION DETAILS
+- Qualification : Cyber Threat Monitoring Level I (TESDA Competency Standards, ICT Sector)
+- Day           : Day 5 of a 15-day training program
+- Topic         : Checking for Alerts
+- Sub-topic     : Receiving detection alerts and incident reports, and checking for red-flag detections as per SOP
+- Unit          : CS-ICT251101 Monitor and Report Cyber Threats
+- Coverage      : Element 1 Check for alerts: Performance Criteria 1.1–1.3; Range of Variables: Detection alert, Detection report, Red flag detection; Required Knowledge 1.5 Sources of detection alert / incident reports, 1.6 Log and detection management, 1.7 Security solution scan and operations procedure, 1.10 Malicious software behaviors
+- Audience      : Filipino TVET trainees, beginner level (senior high school
+                  graduates and career shifters). Explain jargon simply.
+- Delivery      : Blended. MORNING = synchronous session via Google Meet
+                  (lecture, live demonstration, or guided activity work).
+                  AFTERNOON = fully asynchronous; trainees work on the
+                  day's activities independently.
+
+LEARNING OBJECTIVES (show these on Slide 2)
+  1. Explain what a Standard Operating Procedure (SOP) is and why alert intake follows one.
+  2. Receive and record detection alerts from SIEM, AV, firewall, WAF, DLP, EDR and NDR as per SOP (PC 1.1).
+  3. Receive and record incident reports made by phone, walk-in, email, SMS, chat and video conference (PC 1.2).
+  4. Check detections for ransomware and PE infection (virus) red flags as per SOP (PC 1.3).
+  5. Recognize social engineering attempts during intake and respond as per SOP.
+
+HARD RULES
+1. The deck must have EXACTLY 15 slides — no more, no less. Follow the
+   slide-by-slide outline below in the same order.
+2. Maximum 5 bullet points per slide and maximum 12 words per bullet.
+3. Every slide must include:
+   a) a clear slide title,
+   b) the on-slide content (bullets, table, or diagram),
+   c) a suggested visual (icon, diagram, screenshot, or chart), and
+   d) SPEAKER NOTES of 80–150 words written in a conversational trainer
+      voice, including one check-for-understanding question where useful.
+4. Use real-world, Philippine-relevant examples where possible
+   (banks, BPOs, LGUs, schools, hospitals, e-wallets).
+5. Stay accurate: use correct terminology from NIST, MITRE ATT&CK and the
+   TESDA Competency Standards. Do not invent statistics; if a figure is
+   needed, mark it as "[verify latest figure]".
+6. Never show working malicious code, real exploit steps, or real
+   credentials. Demonstrations stay inside an isolated training lab.
+
+VISUAL DESIGN
+- Theme: clean, corporate "security operations" look.
+- Colors: navy (#1F3864) primary, blue (#2E75B6) accent, white background,
+  amber (#BF8F00) for warnings, green (#548235) for key points.
+- Fonts: Calibri / Segoe UI; titles 32–40 pt, body 20–24 pt.
+- Use icons and simple diagrams instead of dense text. 16:9 layout.
+- Footer on every slide: "Cyber Threat Monitoring Level I | Day 5" and slide number.
+
+SLIDE-BY-SLIDE OUTLINE (15 slides)
+
+Slide 1 — Title: Checking for Alerts
+   • Day 5 of 15 · Element 1 of CS-ICT251101
+   • Visual: an analyst's alert queue with one item flashing red
+
+Slide 2 — Learning Objectives
+   • The 5 objectives of the day
+
+Slide 3 — Where Day 5 Fits: Monitor and Report (Days 5–10)
+   • Check for alerts → status check → manual verification → follow-up → reporting
+   • Today: PC 1.1–1.3; Day 6: assess and ticket (PC 1.4–1.5)
+
+Slide 4 — What an SOP Is and Why It Matters
+   • Same steps, same order, same time limits, every shift
+   • Example SOP: SOC-SOP-01 Alert and Report Intake (lab file)
+
+Slide 5 — The Intake Flow
+   • Receive → Record → Check red flags → Hand over
+   • Visual: four-step flow diagram
+
+Slide 6 — Detection Alert Sources (PC 1.1)
+   • SIEM, AV, Firewall, WAF, DLP, EDR, NDR — one example alert each
+   • Visual: seven icons feeding one queue
+
+Slide 7 — Acknowledge on Time: SLA Limits
+   • Critical 15 min · High 30 · Medium 120 · Low 480 · Info none
+   • Worked example: received 08:33:40, now 09:30 = 56 min = breach
+
+Slide 8 — Detection Reports from People (PC 1.2)
+   • Phone, walk-in, email, SMS, chat, video conference
+   • What to record: who, how to call back, what they saw, which device
+
+Slide 9 — Social Engineering During Intake
+   • Never ask for or give passwords or OTPs
+   • Call back on the directory number; report the attempt
+   • Philippine example: fake "IT" SMS asking for an OTP
+
+Slide 10 — Red Flag 1: Ransomware (PC 1.3)
+   • R1 mass rename, R2 ransom note, R3 shadow copy deletion, R4 "Ransom" detection
+   • MITRE ATT&CK T1486 and T1490
+
+Slide 11 — Red Flag 2: PE Infection (Virus)
+   • What a Portable Executable is; how a file infector spreads
+   • V1 modified installers, V2 "Virus:" detection, V3 same detection on many hosts
+
+Slide 12 — Look-alikes That Are NOT Red Flags
+   • Backup agents and Windows Update also change many files
+   • Check the process name and its signer against the approved list
+
+Slide 13 — First Response to Suspected Ransomware (Level I)
+   • Unplug network / turn off Wi-Fi; do NOT shut down
+   • Never pay or contact the attacker; escalate to the Shift Lead now
+
+Slide 14 — Live Demo Preview: Three Demonstrations
+   • Demo 1 receive alerts per SOP · Demo 2 incident report intake · Demo 3 red flags
+   • Visual: CTM Virtual Lab screenshot
+
+Slide 15 — Activities and Wrap-up
+   • Activities 5.1–5.4 and assets (~/day5 in the CTM Virtual Lab)
+   • Key takeaways
+   • Preview Day 6: alert triage against pre-identified criteria and ticketing
+
+OUTPUT FORMAT
+Return the deck slide by slide using this structure:
+
+  SLIDE [n]: [Title]
+  On-slide content: ...
+  Visual: ...
+  Speaker notes: ...
+
+If your tool can generate the file directly, produce a .pptx with the
+speaker notes placed in the notes pane of each slide.

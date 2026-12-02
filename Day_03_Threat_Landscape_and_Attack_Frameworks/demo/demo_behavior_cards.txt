@@ -1,0 +1,13 @@
+DEMO BEHAVIOR CARDS - Day 3 demonstration (fictitious data, training only)
+
+DEMO A  Host LIB-PC03: 61 .exe files in the shared folder \\FILE-01\Installers
+        changed size and timestamp within 2 minutes. Antivirus on 9 other PCs
+        later detected the same code inside those installers.
+
+DEMO B  Host KIOSK-02 sent 4,000 HTTP requests per second to one external
+        website for 20 minutes. One minute earlier it received a command from
+        198.51.100.77 on TCP 6667 (IRC).
+
+DEMO C  Host REG-PC11: a new Windows service "WinTimeSync" was installed. It
+        starts rcmd.exe, which listens on TCP 8443 and accepts commands from
+        203.0.113.140.

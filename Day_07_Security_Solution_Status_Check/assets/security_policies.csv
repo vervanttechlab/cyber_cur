@@ -1,0 +1,9 @@
+host,low_action,moderate_action,high_action,severe_action,edr_mode,exclusions
+FIN-PC-03,2,2,2,3,Prevent,none
+LOAN-PC-08,2,2,2,3,Prevent,C:\Users\aramos\Downloads
+HR-LT-07,2,2,2,3,Prevent,none
+DEV-PC-02,6,2,2,3,-,none
+IT-PC-01,2,2,3,3,Prevent,C:\SecTest
+ADM-PC-02,2,2,2,3,Prevent,none
+PAY-PC-02,2,2,2,9,Prevent,none
+QA-PC-05,2,2,2,3,Detect only,none

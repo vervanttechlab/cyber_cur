@@ -1,0 +1,13 @@
+host,stakeholder,role,department,directory_phone
+HR-LT-07,Maria Reyes,HR Specialist,HR,local 2410
+QA-PC-05,Carlo Diaz,QA Engineer,Engineering,local 3155
+DEV-PC-02,Dev Team (owner: Leo Uy),Test PC owner,Engineering,local 3170
+IT-PC-01,Rosa Mendoza,IT Security Officer,IT,local 4120
+ADM-PC-02,Alvin Jimenez,IT Operations Lead,IT,local 4135
+LOAN-PC-08,Ana Ramos,Loans Officer,Loans,local 2340
+PAY-PC-02,Jun Reyes,Payroll Officer,HR,local 2415
+FIN-PC-03,Liza Manalo,Accountant,Finance,local 2215
+FS-01,Ben Cruz (system owner),File server owner,IT,local 4140
+ENG-PC-11,Paolo Cruz,Engineer,Engineering,local 3120
+MKT-PC-09,Joy Lim,Marketing Associate,Marketing,local 2290
+LOAN-PC-03,Mia Tan,Loans Officer,Loans,local 2335

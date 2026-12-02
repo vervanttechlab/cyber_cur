@@ -1,0 +1,6 @@
+case_id,host,ticket,finding,action_result
+C-01,HR-LT-07,INC-20261105-104,Trojan:Win32/Agent.QX in payslip_viewer.exe,Quarantined and verified (file gone)
+C-02,QA-PC-05,INC-20261105-102,Virus:Win32/Neshta.A in installers from FS-01,Quarantined and verified (file gone)
+C-03,DEV-PC-02,INC-20261105-107,PUA:Win32/Presenoker installer,Blocked before install
+C-04,IT-PC-01,INC-20261105-105,Virus:Win32/Expiro.gen!F in putty.exe (false positive confirmed),Detection excluded for the official putty.exe hash
+C-05,ADM-PC-02,INC-20261105-106,Rootkit:Win64/Zerobit.A in the boot sector,Re-imaged by IT at 11:40

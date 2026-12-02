@@ -1,0 +1,4 @@
+alert_id,time,source,rule_name,host,user,details
+DB-1,2026-11-05 13:05:10,AV,Virus:DOS/EICAR_Test_File detected,LAB-PC-15,jcruz,eicar.com quarantined; jcruz (IT) ran the semester antivirus test
+DB-2,2026-11-05 13:22:41,SIEM,Impossible travel: Manila then Iloilo in 5 minutes,MAIL-01,baquino,Logon from the campus (10.20.10.77) at 13:17; then from 203.0.113.35 (geolocated to Iloilo) at 13:22
+DB-3,2026-11-05 13:40:02,SIEM,User added to Administrators,SIS-01,enroll_bot,Account sysadm2 created and added to Administrators by enroll_bot; enroll_bot normally only imports enrollment files

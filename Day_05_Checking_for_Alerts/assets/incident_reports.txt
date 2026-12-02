@@ -1,0 +1,61 @@
+=== REPORT IR-01 ===
+CHANNEL : Phone call
+RECEIVED: 2026-11-05 08:29
+FROM    : Liza Manalo, Accounting
+CONTACT : local 2215 (matches the directory)
+MESSAGE :
+  "Hello, SOC? My Excel files on the Finance shared drive will not open. Their
+  names now end in .lockd, like Budget_Q4.xlsx.lockd. A text file named
+  README_RESTORE_FILES.txt also appeared on my desktop. My PC is FIN-PC-03.
+  I have not touched anything yet. What should I do?"
+
+=== REPORT IR-02 ===
+CHANNEL : Walk-in
+RECEIVED: 2026-11-05 08:52
+FROM    : Paolo Cruz, Engineering
+CONTACT : local 3120 (matches the directory)
+MESSAGE :
+  Paolo came to the SOC desk in person. He says that at about 08:39 he ran
+  pdfreader_setup.exe from his Downloads folder on ENG-PC-11. Since then,
+  the antivirus on his teammate's PC (QA-PC-05) has shown "Virus" pop-ups
+  for installers they both copied from \\FS-01\Installers.
+
+=== REPORT IR-03 ===
+CHANNEL : Email
+RECEIVED: 2026-11-05 09:01
+FROM    : Grace Lim, Branch Operations (Cebu)
+CONTACT : grace.lim@lab.local, local 5230
+MESSAGE :
+  Subject: FW: Mailbox verification required
+  "I received the email below from 'IT Support <it-support@lab-mail-verify.example>'.
+  It says my mailbox will be deleted today unless I log in at the link.
+  I did NOT click the link. Forwarding it to you as an attachment."
+
+=== REPORT IR-04 ===
+CHANNEL : SMS
+RECEIVED: 2026-11-05 09:07
+FROM    : Unknown mobile number (+63 9xx xxx 4417)
+CONTACT : The SMS says: "Sir Ramon, IT Infrastructure"
+MESSAGE :
+  "Good morning SOC, this is Sir Ramon from IT. I am locked out of the admin
+  console and I am in a meeting. A one-time PIN will arrive on the SOC phone
+  in a minute. Please text it to me right away. Urgent, thanks."
+
+=== REPORT IR-05 ===
+CHANNEL : Chat
+RECEIVED: 2026-11-05 09:15
+FROM    : Mark Villanueva, Customer Service
+CONTACT : chat ID mvillanueva (local 2290)
+MESSAGE :
+  "Hi SOC! The printer on the 3rd floor keeps saying paper jam and our
+  team cannot print the customer forms. Can you please fix it?"
+
+=== REPORT IR-06 ===
+CHANNEL : Video conference
+RECEIVED: 2026-11-05 09:22
+FROM    : Ana Ramos, Loans Department
+CONTACT : Google Meet with the SOC, local 2340
+MESSAGE :
+  During the call Ana shared her screen. Her browser showed a full-screen
+  pop-up: "WARNING! Your computer is infected. Call Microsoft Support at
+  the number below." Her PC is LOAN-PC-08. She has not called the number.

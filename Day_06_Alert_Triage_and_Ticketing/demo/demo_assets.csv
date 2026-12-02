@@ -1,0 +1,7 @@
+host,ip,role,department,tier
+SIS-01,10.20.1.15,Student information system (grades and records),Registrar,1
+REG-PC-01,10.20.10.21,Registrar workstation (student records),Registrar,1
+LIB-PC-02,10.20.10.32,Library workstation,Library,2
+MKT-PC-04,10.20.10.44,Marketing workstation,Marketing,2
+EDGE-FW-01,203.0.113.30,Internet firewall,IT,1
+LAB-PC-15,10.20.40.15,Computer laboratory PC (isolated student lab),IT,3

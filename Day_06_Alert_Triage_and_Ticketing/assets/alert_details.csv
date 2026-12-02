@@ -1,0 +1,14 @@
+alert_id,affected_asset,result,details
+Q-5001,DC-01,Success,18 failed logons for svc_backup from 10.10.30.41 (VPN) then a SUCCESSFUL logon at 08:01:58; svc_backup never logs on from VPN
+Q-5002,HR-LT-07,Quarantined,invoice_nov.exe quarantined on download at 08:05:31; the file never ran
+Q-5003,EDGE-FW-01,Denied,64 inbound RDP attempts from the internet (192.0.2.8) all denied; nothing reached the LAN
+Q-5004,WEB-01,Blocked,SQL injection ' OR 1=1 on /loan/apply.php blocked with 403; no data returned
+Q-5005,FIN-PC-03,Executed,24 files renamed to .lockd by svcupd.exe (unsigned); README_RESTORE_FILES.txt created (red flags R1 R2)
+Q-5006,PAY-PC-02,Allowed,Payroll_Nov.xlsx (2.3 MB; 312 employee salaries) uploaded to a personal cloud drive by jreyes; DLP policy is monitor-only
+Q-5007,ENG-PC-11,Executed,pdfreader_setup.exe (unsigned) modified 9 installers on \\FS-01\Installers (red flag V1)
+Q-5008,QA-PC-05,Quarantined,Virus:Win32/Neshta.A in vpnclient_setup.exe from \\FS-01\Installers; same detection again at 09:02 (red flags V2 V3)
+Q-5009,DC-01,Information,Defender security intelligence updated to 1.421.130.0 (scheduled update)
+Q-5010,MKT-PC-09,Denied,MKT-PC-09 (10.10.20.66) tried to reach threat-feed IP 203.0.113.140:443; denied by the firewall
+Q-5011,FIN-PC-03,Blocked,svcupd.exe ran vssadmin delete shadows /all /quiet; blocked by EDR (red flag R3); same process as Q-5005
+Q-5012,WEB-01,Logged,412 requests for random paths (404) from 198.51.100.23 starting 09:24 on Thursday
+Q-5013,DEV-PC-02,Blocked,PUA:Win32/Presenoker installer blocked before it ran

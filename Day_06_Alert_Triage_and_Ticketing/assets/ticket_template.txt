@@ -1,0 +1,13 @@
+INCIDENT TICKET TEMPLATE  (SOC-SOP-02 T1, T2)       lab ticketing system: SOC Desk
+Ticket ID ......... INC-20261105-NNN   (NNN = next number, starting at 101)
+Title ............. <what happened> on <host>             e.g. "Ransomware activity on FIN-PC-03"
+Opened ............ date and time (PHT)
+Linked alerts ..... every alert ID and report ID about this incident (rule T2)
+Affected asset .... host, role and tier (asset_inventory.csv)
+Category .......... Ransomware / PE infection / Account compromise / Data leak / Malware / Other
+Priority .......... P1-P4 from the priority matrix (STEP 5)
+Evidence .......... the facts that CONFIRM the detection (counts, names, times)
+Actions taken ..... what you (Level I) already did, e.g. "user told to unplug the network cable"
+Assigned to ....... Shift Lead (P1) / Tier 2 analyst (P2-P3) / IT Helpdesk (P4)
+Status ............ New
+Write facts, not guesses. Do not include passwords or full personal data (Data Privacy Act, RA 10173).

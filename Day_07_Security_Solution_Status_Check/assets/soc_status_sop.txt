@@ -1,0 +1,47 @@
+SOC-SOP-03  SECURITY SOLUTION STATUS CHECK  (training SOP, lab.local)
+Version 1.0  -  run at the start of every shift and whenever an alert looks wrong.
+Now (for this lab) = Thursday 2026-11-05 09:30 PHT.
+
+========================================================================
+SECTION A  IS IT INSTALLED?  (PC 2.1)  -  required security solutions
+========================================================================
+  Host type                         AV (Defender)   EDR (Falcon)   SIEM agent (Wazuh)
+  Windows server or workstation     required        required       required
+  Linux server                      -               required       required
+  Tier 3 test PC (isolated VLAN)    required        not required   required
+A host in endpoint_inventory.csv that is missing a required solution, or that
+is not in the console's coverage report at all (never enrolled), is a
+COVERAGE GAP: record it and report it to the Shift Lead.
+
+========================================================================
+SECTION B  IS IT OPERATIONAL?  (PC 2.2)  -  every check must pass
+========================================================================
+B1  Service ............ Running
+B2  Real-time .......... On (antivirus only)
+B3  Check-in ........... last check-in no more than 60 minutes before now
+B4  Content ............ signatures / detection content dated 2026-11-02 or later
+                         (no more than 3 days old)
+B5  Version ............ at or above the minimum supported version:
+                         Defender platform 4.18.24  -  Falcon sensor 7.10  -  Wazuh 4.7
+B6  Tamper protection .. On
+One failed check = NOT OPERATIONAL. Record the failed check and report it.
+
+========================================================================
+SECTION C  CAN IT CLEAN OR DELETE THE ISSUE?  (PC 2.3)
+========================================================================
+C1  Defender action codes (Get-MpPreference ...ThreatDefaultAction):
+        1 = Clean   2 = Quarantine   3 = Remove   6 = Allow   8 = User defined
+        9 = No action   10 = Block
+    The solution CAN clean or delete only when the action for the threat's
+    severity is 1, 2, 3 or 10.
+C2  An exclusion (ExclusionPath) that covers the threat's folder means the
+    solution will NOT act on it. User-writable folders (Downloads, Desktop,
+    Temp, Documents) must never be excluded.
+C3  EDR in "Detect only" mode raises alerts but cannot stop or remove
+    anything. Required mode: "Prevent".
+C4  Ransomware, rootkits and boot-sector infections cannot be trusted to a
+    clean: the host must be RE-IMAGED by IT, even if the file was deleted.
+Action words used by the consoles (Range of Variables): Failed, Clean,
+Delete, Quarantine, Blocked, Re-image.
+If the solution cannot clean or delete the issue, report it to the Shift Lead
+with the reason (policy, exclusion, detect-only mode, re-image needed).

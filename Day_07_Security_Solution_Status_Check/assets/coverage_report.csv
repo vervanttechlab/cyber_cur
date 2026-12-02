@@ -1,0 +1,17 @@
+host,av_defender,edr_falcon,siem_wazuh
+DC-01,Installed,Installed,Installed
+FS-01,Installed,Installed,Installed
+FS-02,Installed,Not installed,Installed
+CORE-DB-01,N/A,Installed,Not installed
+WEB-01,N/A,Installed,Installed
+SCAN-01,N/A,Installed,Installed
+PAY-PC-02,Installed,Installed,Installed
+FIN-PC-03,Installed,Installed,Installed
+HR-LT-07,Installed,Installed,Installed
+ENG-PC-11,Installed,Not installed,Installed
+QA-PC-05,Installed,Installed,Installed
+MKT-PC-09,Installed,Installed,Installed
+LOAN-PC-08,Installed,Installed,Installed
+IT-PC-01,Installed,Installed,Installed
+ADM-PC-02,Installed,Installed,Installed
+DEV-PC-02,Installed,Not installed,Installed

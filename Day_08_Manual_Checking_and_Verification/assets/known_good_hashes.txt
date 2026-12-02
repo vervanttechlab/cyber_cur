@@ -1,0 +1,4 @@
+# Vendor-published known-good files (lab): SHA-256  file
+037a1b07930f2647d0145a1034fb0403a55e25647f3a62b62d93c2807b96d4fe  vendor tool 1
+06304293a5277d0ae638f1da64681e1ea59612da44af8cb4857361d6c9c83773  vendor tool 0
+62446fda88e584be15cafa2bd5220d4dc0d6cb9d08237fb6e64f169182f75a86  putty.exe 0.81 (official release)

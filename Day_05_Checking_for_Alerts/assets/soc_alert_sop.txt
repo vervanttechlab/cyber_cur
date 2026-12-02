@@ -1,0 +1,59 @@
+SOC-SOP-01  ALERT AND REPORT INTAKE  (training SOP, lab.local)
+Version 1.2  -  applies to every Level I monitoring analyst
+All times are Philippine Standard Time (PHT, UTC+8).
+
+========================================================================
+SECTION A  -  DETECTION ALERTS (SIEM, AV, Firewall, WAF, DLP, EDR, NDR)
+========================================================================
+A1  Check the alert queue at the start of the shift and every 15 minutes.
+A2  ACKNOWLEDGE each new alert (set status to Acknowledged) within:
+        Critical ........ 15 minutes
+        High ............ 30 minutes
+        Medium .......... 120 minutes
+        Low ............. 480 minutes (8 hours)
+        Informational ... no acknowledgment needed (auto-closed)
+    Waiting time = now - received time. Over the limit = SLA BREACH:
+    acknowledge it at once and tell the Shift Lead.
+A3  RECORD the receipt: alert ID, time received, source, host, rule, severity, status.
+A4  CHECK FOR RED FLAGS at once (Section C). Red flags go first, whatever the queue order.
+A5  Do NOT close, delete or re-rate an alert. Assessment and ticketing follow SOC-SOP-02 (Day 6).
+
+========================================================================
+SECTION B  -  INCIDENT REPORTS FROM PEOPLE
+            (phone call, walk-in, email, SMS, chat, video conference)
+========================================================================
+B1  Record: report ID, channel, date/time received, reporter name, department,
+    callback number, what they saw (their own words), affected computer/account,
+    and anything they already did.
+B2  Verify the reporter. For phone, SMS and chat, call back on the number in the
+    company directory, not the number that contacted you.
+B3  NEVER ask for, or give, a password or one-time PIN (OTP). A request to share
+    a password or OTP, or to bypass a control, is itself a possible SOCIAL
+    ENGINEERING attempt: do not comply, verify by callback, and report it.
+B4  Not a security matter (for example, printer, projector or hardware faults):
+    record it and redirect the person to the IT Helpdesk (local 4100).
+B5  If the report matches a Section C red flag, escalate immediately.
+
+========================================================================
+SECTION C  -  RED FLAG DETECTIONS  (escalate IMMEDIATELY to the Shift Lead
+            by phone, local 4401, then record it)
+========================================================================
+RANSOMWARE red flags
+  R1  Many files renamed with the same new extension in a short time.
+  R2  A ransom note file appears (names like README_RESTORE_FILES.txt,
+      HOW_TO_DECRYPT.txt).
+  R3  Shadow copy or backup deletion attempt (vssadmin delete shadows,
+      wbadmin delete catalog).
+  R4  A detection name that contains "Ransom".
+PE INFECTION / VIRUS red flags  (PE = Portable Executable: .exe, .dll files)
+  V1  Many .exe or .dll files modified that should not change (installer
+      folders, System32) by a process that is not an approved updater.
+  V2  A detection name that starts with "Virus:" (a file infector).
+  V3  The same detection on several hosts that used the same shared folder.
+NOT a red flag: the same kind of activity by APPROVED software that is signed
+  by its vendor:
+      scbackup.exe  (SafeCopy Backup Agent, signer: SafeCopy Software Inc.)
+      TiWorker.exe  (Windows Update, signer: Microsoft Windows)
+FIRST RESPONSE for ransomware (Level I): ask the user to unplug the network
+  cable or turn off Wi-Fi. Do NOT shut the PC down (evidence is lost). Never
+  pay or contact the attacker. The Shift Lead decides on isolation.

@@ -1,0 +1,4 @@
+CHANGE CALENDAR  -  approved changes for 2026-11-05  (school demo)
+CHG-3101  APPROVED   Semester antivirus test with the EICAR test file
+          LAB-PC-15, by jcruz (IT)                        2026-11-05 13:00-13:30
+NOTE: 203.0.113.35 is the school's VPN gateway (Iloilo campus data room).

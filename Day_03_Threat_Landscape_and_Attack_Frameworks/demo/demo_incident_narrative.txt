@@ -1,0 +1,19 @@
+DEMO INCIDENT NARRATIVE: "The Enrollment Form"
+Fictitious case for the Day 3 demonstration - training use only
+
+Sta. Elena Community College (fictitious) had the following events over four days.
+
+No. Date/Time        Event
+1   Sep 2            The college Facebook page and staff directory are browsed from an
+                     overseas IP; registrar staff names and email addresses are collected.
+2   Sep 3            The attacker packs a JavaScript file inside "Enrollment_Form.zip".
+3   Sep 4 08:10      Email gateway log: "Enrollment deadline extended" email with
+                     Enrollment_Form.zip delivered to 25 registrar staff.
+4   Sep 4 08:26      EDR log: on REG-PC02, wscript.exe runs Enrollment_Form.js from the
+                     Downloads folder after the user double-clicks it.
+5   Sep 4 08:27      EDR log: scheduled task "EdgeUpdateCheck" is created to run
+                     C:\ProgramData\eupd.exe at every logon.
+6   Sep 4 08:30 on   Proxy log: REG-PC02 sends HTTPS requests to 203.0.113.140 every
+                     10 minutes.
+7   Sep 5 13:40      DLP log: 1,200 student records (names, birthdates) are uploaded
+                     from REG-PC02 to a file-sharing site.
