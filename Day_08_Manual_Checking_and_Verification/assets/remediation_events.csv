@@ -1,0 +1,7 @@
+event_id,time,host,threat,path,action,detail
+1117,2026-11-05 08:06:12,HR-LT-07,Trojan:Win32/Agent.QX,C:\Users\mreyes\Desktop\payslip_viewer.exe,Quarantine,No additional actions required
+1117,2026-11-05 09:02:33,QA-PC-05,Virus:Win32/Neshta.A,\\FS-01\Installers\officetools_setup.exe,Quarantine,No additional actions required
+1118,2026-11-05 09:47:55,LOAN-PC-08,Trojan:Win32/Wacatac.B!ml,C:\Users\aramos\Downloads\invoice_scan.exe,Quarantine,Error 0x80070020: file in use by another process
+1117,2026-11-05 10:01:40,IT-PC-01,Virus:Win32/Expiro.gen!F,C:\Users\rmendoza\Tools\putty.exe,Remove,No additional actions required
+1119,2026-11-05 10:12:08,PAY-PC-02,Trojan:Win32/Phonzy.A!ml,C:\Users\jreyes\AppData\Roaming\sync.exe,Quarantine,Critical error 0x80070005: access denied
+1117,2026-11-05 10:20:51,DEV-PC-02,PUA:Win32/Presenoker,C:\Users\dev\Downloads\FreeConverterSetup.exe,Block,No additional actions required

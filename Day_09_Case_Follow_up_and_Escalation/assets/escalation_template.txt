@@ -1,0 +1,12 @@
+ESCALATION RECORD  (SOC-SOP-05 F3)                  send by email AFTER the phone call
+Ticket ............ INC-20261105-NNN
+Escalated to ...... name / role (CISO, Information Security Manager, IT Department Manager, vendor)
+Rule .............. E1 / E2 / E3 / E4
+Called at ......... time of the phone call (PHT)
+Host and asset .... host, role, tier
+What failed ....... event ID and detail from the scan log
+Impact ............ what is still at risk
+What is needed .... the decision or action you need from them
+Response target ... from SOP F3 (15 min / 30 min / 2 hours / next business day)
+Follow-up at ...... when you will check again if there is no response
+Write facts. No passwords. Only the personal data needed (RA 10173).

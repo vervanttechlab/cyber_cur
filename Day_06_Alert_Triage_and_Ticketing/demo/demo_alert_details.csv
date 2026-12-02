@@ -1,0 +1,7 @@
+alert_id,affected_asset,result,details
+D5-01,REG-PC-01,Success,7 failed logons for tess at the registrar's own desk (logon type 2) then success; Caps Lock confirmed by phone
+D5-02,LIB-PC-02,Executed,5 files renamed to .crypt9 by winhelper.exe (unsigned) and HOW_TO_GET_FILES_BACK.txt created (red flags R1 R2)
+D5-03,EDGE-FW-01,Denied,12 inbound SSH attempts from the internet (198.51.100.77) all denied
+D5-04,REG-PC-01,Allowed,Grades_2026.xlsx (1 840 student grades) emailed to a personal gmail.com address; DLP policy is monitor-only
+D5-05,MKT-PC-04,Executed,keygen.exe modified 3 installers in D:\Shared\Marketing; Virus:Win32/Sality.AT found (red flags V1 V2)
+D5-06,LIB-PC-02,Information,Wazuh agent keep-alive restored after a network restart

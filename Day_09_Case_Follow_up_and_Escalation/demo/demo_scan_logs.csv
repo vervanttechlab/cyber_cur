@@ -1,0 +1,5 @@
+time,host,event_id,detail
+2026-11-05 12:30,LIB-PC-02,1001,Full scan finished; 0 threats
+2026-11-05 12:34,REG-PC-01,1118,Quarantine failed for Trojan:Win32/Uwamson.A!ml: file in use by another process
+2026-11-05 12:40,MKT-PC-04,1005,Scan failed: engine error 0x80508023
+2026-11-05 12:45,SIS-01,2000,Security intelligence updated to 1.421.130.0

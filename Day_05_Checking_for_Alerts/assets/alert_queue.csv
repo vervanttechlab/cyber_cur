@@ -1,0 +1,14 @@
+alert_id,received,source,product,rule_name,severity,host,status,acknowledged
+Q-5001,2026-11-05 08:02:14,SIEM,Wazuh SIEM,Brute force: 18 logon failures then success,High,DC-01,Acknowledged,2026-11-05 08:21:40
+Q-5002,2026-11-05 08:05:31,AV,Microsoft Defender Antivirus,Trojan:Win32/Wacatac.B!ml quarantined,Medium,HR-LT-07,Acknowledged,2026-11-05 08:40:02
+Q-5003,2026-11-05 08:11:09,Firewall,FortiGate NGFW,Inbound RDP denied (64 attempts in 5 min),Low,EDGE-FW-01,Acknowledged,2026-11-05 09:02:30
+Q-5004,2026-11-05 08:18:47,WAF,ModSecurity WAF,SQL injection blocked on /loan/apply.php,Medium,WEB-01,Acknowledged,2026-11-05 08:52:15
+Q-5005,2026-11-05 08:26:03,EDR,CrowdStrike Falcon EDR,Mass file rename by unsigned process,Critical,FIN-PC-03,Acknowledged,2026-11-05 08:49:55
+Q-5006,2026-11-05 08:33:40,DLP,Symantec DLP,Payroll file uploaded to personal cloud storage,High,PAY-PC-02,New,
+Q-5007,2026-11-05 08:41:12,NDR,Darktrace NDR,Unusual SMB writes to \\FS-01\Installers,High,ENG-PC-11,New,
+Q-5008,2026-11-05 08:47:59,AV,Microsoft Defender Antivirus,Virus:Win32/Neshta.A in vpnclient_setup.exe,High,QA-PC-05,New,
+Q-5009,2026-11-05 09:05:20,SIEM,Wazuh SIEM,Windows Defender signatures updated,Informational,DC-01,New,
+Q-5010,2026-11-05 09:12:44,Firewall,FortiGate NGFW,Outbound connection to threat-feed IP blocked,Medium,EDGE-FW-01,New,
+Q-5011,2026-11-05 09:18:05,EDR,CrowdStrike Falcon EDR,Shadow copy deletion attempt blocked (vssadmin),Critical,FIN-PC-03,New,
+Q-5012,2026-11-05 09:24:36,WAF,ModSecurity WAF,Directory scan from 198.51.100.23 (404 burst),Low,WEB-01,New,
+Q-5013,2026-11-05 09:27:10,AV,Microsoft Defender Antivirus,PUA:Win32/Presenoker blocked,Low,DEV-PC-02,New,

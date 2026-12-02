@@ -17,3 +17,6 @@ lab/public/videos/
 lab/public/days/
 lab/release-build.log
 lab/trainer/
+
+# python bytecode
+__pycache__/

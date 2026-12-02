@@ -1,0 +1,129 @@
+PRESENTATION BUILD PROMPT — DAY 06
+======================================================================
+
+Copy everything below this line into your AI presentation tool (Claude, Gamma,
+Copilot in PowerPoint, Canva Magic Design, etc.).
+
+------------------------------------------------------------------------
+
+You are an expert TVET instructional designer and cybersecurity trainer.
+Build a professional, classroom-ready slide presentation for the session
+described below.
+
+SESSION DETAILS
+- Qualification : Cyber Threat Monitoring Level I (TESDA Competency Standards, ICT Sector)
+- Day           : Day 6 of a 15-day training program
+- Topic         : Alert Triage and Ticketing
+- Sub-topic     : Assessing alerts against pre-identified criteria and issuing a ticket upon confirmation of detection
+- Unit          : CS-ICT251101 Monitor and Report Cyber Threats
+- Coverage      : Element 1 Check for alerts: Performance Criteria 1.4–1.5; Range of Variables: Pre-identified criteria (Threat, Detection, Routine); Required Knowledge 1.6 Log and detection management, 1.8 Security solution management application, 1.9 Security solution severity classifications, 1.11 Knowledge of attack framework
+- Audience      : Filipino TVET trainees, beginner level (senior high school
+                  graduates and career shifters). Explain jargon simply.
+- Delivery      : Blended. MORNING = synchronous session via Google Meet
+                  (lecture, live demonstration, or guided activity work).
+                  AFTERNOON = fully asynchronous; trainees work on the
+                  day's activities independently.
+
+LEARNING OBJECTIVES (show these on Slide 2)
+  1. Explain the three pre-identified criteria in the Competency Standards: threat, detection and routine.
+  2. Assess an alert step by step: routine check, detection, threat level, asset tier and priority (PC 1.4).
+  3. Tell a true positive from a false positive or routine activity using evidence, not the rule name.
+  4. Issue a complete incident ticket upon confirmation of detection, linking related alerts and reports (PC 1.5).
+  5. Prioritize the work queue with a priority matrix and response targets.
+HARD RULES
+1. The deck must have EXACTLY 15 slides — no more, no less. Follow the
+   slide-by-slide outline below in the same order.
+2. Maximum 5 bullet points per slide and maximum 12 words per bullet.
+3. Every slide must include:
+   a) a clear slide title,
+   b) the on-slide content (bullets, table, or diagram),
+   c) a suggested visual (icon, diagram, screenshot, or chart), and
+   d) SPEAKER NOTES of 80–150 words written in a conversational trainer
+      voice, including one check-for-understanding question where useful.
+4. Use real-world, Philippine-relevant examples where possible
+   (banks, BPOs, LGUs, schools, hospitals, e-wallets).
+5. Stay accurate: use correct terminology from NIST, MITRE ATT&CK and the
+   TESDA Competency Standards. Do not invent statistics; if a figure is
+   needed, mark it as "[verify latest figure]".
+6. Never show working malicious code, real exploit steps, or real
+   credentials. Demonstrations stay inside an isolated training lab.
+
+VISUAL DESIGN
+- Theme: clean, corporate "security operations" look.
+- Colors: navy (#1F3864) primary, blue (#2E75B6) accent, white background,
+  amber (#BF8F00) for warnings, green (#548235) for key points.
+- Fonts: Calibri / Segoe UI; titles 32–40 pt, body 20–24 pt.
+- Use icons and simple diagrams instead of dense text. 16:9 layout.
+- Footer on every slide: "Cyber Threat Monitoring Level I | Day 6" and slide number.
+
+SLIDE-BY-SLIDE OUTLINE (15 slides)
+
+Slide 1 — Title: Alert Triage and Ticketing
+   • Day 6 of 15 · completes Element 1 of CS-ICT251101
+   • Visual: hospital-style triage board with P1–P4 lanes
+
+Slide 2 — Learning Objectives
+   • The 5 objectives of the day
+
+Slide 3 — Yesterday and Today
+   • Day 5: receive and check red flags (PC 1.1–1.3)
+   • Day 6: assess (PC 1.4) and issue a ticket (PC 1.5)
+
+Slide 4 — What Triage Means
+   • Most urgent real threats first; noise recorded, not ignored
+   • Analogy: emergency room triage
+
+Slide 5 — The Five Assessment Steps (SOC-SOP-02)
+   • Routine → Detection → Threat → Asset → Priority and ticket
+   • Visual: five-step flow
+
+Slide 6 — Pre-identified Criterion 1: Routine
+   • Updates, scheduled scans, backups, approved changes, keep-alives
+   • Only APPROVED changes: same host, person, window
+
+Slide 7 — Pre-identified Criterion 2: Detection
+   • Confirmed (true positive) · Blocked · False positive
+   • Read the details, not the rule name
+
+Slide 8 — True Positive or False Positive? Two Examples
+   • "Impossible travel" through the company VPN = false positive
+   • "Trojan quarantined" but the user restored and ran it = confirmed
+
+Slide 9 — Pre-identified Criterion 3: Threat
+   • Critical (red flags) · High · Medium · Low
+   • Red flags always count as Confirmed
+
+Slide 10 — Asset Tiers
+   • Tier 1 critical · Tier 2 business · Tier 3 low impact
+   • Use the AFFECTED computer, not the reporting device
+
+Slide 11 — The Priority Matrix
+   • Threat × tier → P1–P4; response targets 15 min to next day
+   • Example: the same trojan on a payroll PC vs an isolated test PC
+
+Slide 12 — Issuing the Ticket (PC 1.5)
+   • Ticket only upon confirmation; one ticket per incident
+   • Blocked, false positive, routine → shift log
+
+Slide 13 — Anatomy of a Good Ticket
+   • Title, linked alerts, asset, category, priority, evidence, actions, assignee
+   • Facts, no passwords, minimal personal data (RA 10173)
+
+Slide 14 — Live Demo Preview: Three Demonstrations
+   • Demo 1 assess alerts · Demo 2 true or false positive · Demo 3 write the ticket
+   • Visual: CTM Virtual Lab screenshot
+
+Slide 15 — Activities and Wrap-up
+   • Activities 6.1–6.4 and assets (~/day6 in the CTM Virtual Lab)
+   • Key takeaways
+   • Preview Day 7: checking the status of security solutions
+OUTPUT FORMAT
+Return the deck slide by slide using this structure:
+
+  SLIDE [n]: [Title]
+  On-slide content: ...
+  Visual: ...
+  Speaker notes: ...
+
+If your tool can generate the file directly, produce a .pptx with the
+speaker notes placed in the notes pane of each slide.

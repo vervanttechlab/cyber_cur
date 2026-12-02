@@ -1,0 +1,9 @@
+alert_id,time,source,rule_name,host,user,details
+B-01,2026-11-05 10:12:40,AV,Virus:DOS/EICAR_Test_File detected,IT-PC-01,rmendoza,C:\SecTest\eicar.com quarantined; rmendoza ran the monthly antivirus test
+B-02,2026-11-05 09:41:07,EDR,PowerShell script changes settings on many computers,ADM-PC-02,ajimenez,deploy_patches.ps1 signed by LAB IT Code Signing; pushed updates to 40 PCs
+B-03,2026-11-05 09:33:15,SIEM,Impossible travel: Cebu then Davao in 10 minutes,MAIL-01,grace.lim,Logon from the Cebu office (10.10.50.14) at 09:23; then from 203.0.113.20 (geolocated to Davao) at 09:33
+B-04,2026-11-05 02:14:22,SIEM,User added to Domain Admins,DC-01,svc_backup,Account helpdesk3 created and added to Domain Admins by svc_backup at 02:14
+B-05,2026-11-05 08:20:03,IDS,ET SCAN Nmap scan detected,CORE-DB-01,-,Port scan of 10.10.1.0/24 from 10.10.1.60 between 08:20 and 08:47
+B-06,2026-11-05 09:47:51,AV,Trojan:Win32/Wacatac.B!ml detected,LOAN-PC-08,aramos,aramos restored invoice_scan.exe from quarantine at 09:44 and ran it; the process now connects to 203.0.113.140 every 60 seconds
+B-07,2026-11-05 10:05:36,DLP,Credit card numbers in file upload,LOAN-PC-03,mtan,Loan_Accounts.xlsx uploaded to the core banking portal; the 16-digit values are loan account numbers; none passes the card-number (Luhn) check
+B-08,2026-11-05 10:21:09,WAF,SQL injection: SELECT keyword in parameter,WEB-01,-,GET /search?q=select+committee+loan+rates from 10.10.20.88; normal search page returned (200); no SQL syntax in the request

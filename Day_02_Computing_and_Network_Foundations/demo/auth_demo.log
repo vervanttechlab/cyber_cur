@@ -1,0 +1,13 @@
+Nov  4 07:58:12 ubuntu-lab sshd[2211]: Accepted password for trainee from 10.10.20.57 port 50112 ssh2
+Nov  4 13:02:41 ubuntu-lab sshd[2390]: Failed password for invalid user admin from 203.0.113.45 port 41822 ssh2
+Nov  4 13:02:44 ubuntu-lab sshd[2390]: Failed password for invalid user admin from 203.0.113.45 port 41822 ssh2
+Nov  4 13:02:47 ubuntu-lab sshd[2392]: Failed password for invalid user oracle from 203.0.113.45 port 41830 ssh2
+Nov  4 13:02:50 ubuntu-lab sshd[2392]: Failed password for invalid user test from 203.0.113.45 port 41830 ssh2
+Nov  4 13:02:53 ubuntu-lab sshd[2394]: Failed password for invalid user ubuntu from 203.0.113.45 port 41838 ssh2
+Nov  4 13:02:56 ubuntu-lab sshd[2394]: Failed password for invalid user admin from 203.0.113.45 port 41838 ssh2
+Nov  4 13:02:59 ubuntu-lab sshd[2396]: Failed password for invalid user pi from 203.0.113.45 port 41844 ssh2
+Nov  4 13:40:05 ubuntu-lab sshd[2420]: Failed password for root from 198.51.100.9 port 60211 ssh2
+Nov  4 13:40:09 ubuntu-lab sshd[2420]: Failed password for root from 198.51.100.9 port 60211 ssh2
+Nov  4 13:40:13 ubuntu-lab sshd[2420]: Failed password for root from 198.51.100.9 port 60211 ssh2
+Nov  4 14:15:30 ubuntu-lab sshd[2477]: Failed password for trainee from 10.10.20.57 port 50390 ssh2
+Nov  4 14:15:36 ubuntu-lab sshd[2477]: Accepted password for trainee from 10.10.20.57 port 50390 ssh2

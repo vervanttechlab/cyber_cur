@@ -1,0 +1,44 @@
+SOC-SOP-04  MANUAL CHECKING AND VERIFICATION  (training SOP, lab.local)
+Version 1.0  -  never trust a single screen: check it yourself.
+
+========================================================================
+V1  CHECK THE DETECTION  (PC 3.1)
+========================================================================
+V1.1  Get the sample (or the file on the host) and compute its SHA-256 hash:
+        Linux:   sha256sum <file>        Windows:  Get-FileHash <file>
+V1.2  Compare it with the hash the console reported.
+        Different hash -> the file CHANGED after the detection: verdict HASH MISMATCH.
+V1.3  Look the hash up:
+        in threat_intel_hashes.txt  -> VERIFIED MALICIOUS
+        in known_good_hashes.txt    -> FALSE POSITIVE (the vendor publishes it)
+        in neither                  -> UNKNOWN: escalate to Tier 2 for analysis
+
+========================================================================
+V2  CHECK THE ACTION  (PC 3.2)
+========================================================================
+V2.1  Find the action event in the Defender Operational log:
+        1117 = action taken        1118 = action failed (non-critical)
+        1119 = action failed (critical)
+V2.2  Check the result on the host: the file must be GONE (Test-Path = False)
+      after Quarantine or Remove. "Blocked" means it was never written.
+V2.3  Event 1117 but the file is still there -> NOT VERIFIED.
+      Event 1118 or 1119 -> FAILED.
+      NOT VERIFIED or FAILED -> escalate the failed action to Tier 2 (Day 9).
+
+========================================================================
+V3  CHECK AND PATCH THE UPDATES  (PC 3.3)
+========================================================================
+V3.1  Compare signature, engine and platform versions with vendor_bulletin.txt.
+V3.2  Older signatures   -> update now: Update-MpSignature, then verify the new
+                             version (Get-MpComputerStatus) and event 2000.
+      Older engine or platform -> request the update from IT (change needed).
+
+========================================================================
+V4  SCAN THE INFECTED SYSTEM  (PC 3.4)
+========================================================================
+V4.1  Update the signatures FIRST (V3), so the scan knows the newest threats.
+V4.2  Run a FULL scan on an infected system:  Start-MpScan -ScanType FullScan
+      (a quick scan only checks the usual hiding places).
+V4.3  Verify: scan finished (event 1001), what it found (Get-MpThreat,
+      event 1116) and the action (event 1117 or 1118, Test-Path).
+V4.4  Record the result. An action that failed is escalated (Day 9).

@@ -1,0 +1,7 @@
+host,path,file_present,checked_at
+HR-LT-07,C:\Users\mreyes\Desktop\payslip_viewer.exe,No,2026-11-05 10:30
+QA-PC-05,\\FS-01\Installers\officetools_setup.exe,No,2026-11-05 10:30
+LOAN-PC-08,C:\Users\aramos\Downloads\invoice_scan.exe,Yes,2026-11-05 10:31
+IT-PC-01,C:\Users\rmendoza\Tools\putty.exe,Yes,2026-11-05 10:31
+PAY-PC-02,C:\Users\jreyes\AppData\Roaming\sync.exe,Yes,2026-11-05 10:32
+DEV-PC-02,C:\Users\dev\Downloads\FreeConverterSetup.exe,No,2026-11-05 10:32

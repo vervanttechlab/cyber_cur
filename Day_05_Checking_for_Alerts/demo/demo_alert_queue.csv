@@ -1,0 +1,7 @@
+alert_id,received,source,product,rule_name,severity,host,status,acknowledged
+D5-01,2026-11-05 08:04:12,SIEM,Wazuh SIEM,Logon failures on REG-PC-01 (7 in 2 min),Medium,REG-PC-01,Acknowledged,2026-11-05 08:30:05
+D5-02,2026-11-05 08:15:40,EDR,CrowdStrike Falcon EDR,Ransom note file created on desktop,Critical,LIB-PC-02,Acknowledged,2026-11-05 08:36:18
+D5-03,2026-11-05 08:52:03,Firewall,FortiGate NGFW,Inbound SSH denied (12 attempts),Low,EDGE-FW-01,New,
+D5-04,2026-11-05 09:03:27,DLP,Symantec DLP,Student records emailed to external address,High,REG-PC-01,New,
+D5-05,2026-11-05 09:21:50,AV,Microsoft Defender Antivirus,Virus:Win32/Sality.AT in setup files,High,MKT-PC-04,New,
+D5-06,2026-11-05 09:26:31,SIEM,Wazuh SIEM,Agent keep-alive restored,Informational,LIB-PC-02,New,

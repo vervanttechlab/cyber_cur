@@ -1,0 +1,15 @@
+time,host,event_id,description,account,source_ip,logon_type,process
+2026-11-05 08:14:05,FILE-01,4625,An account failed to log on,jdoe,10.10.30.25,3,
+2026-11-05 08:14:22,FILE-01,4625,An account failed to log on,mreyes,10.10.30.25,3,
+2026-11-05 08:14:39,FILE-01,4625,An account failed to log on,backup,10.10.30.25,3,
+2026-11-05 08:15:05,FILE-01,4625,An account failed to log on,scanner,10.10.30.25,3,
+2026-11-05 08:15:22,FILE-01,4625,An account failed to log on,asantos,10.10.30.25,3,
+2026-11-05 08:15:39,FILE-01,4625,An account failed to log on,guest,10.10.30.25,3,
+2026-11-05 08:16:05,FILE-01,4625,An account failed to log on,training,10.10.30.25,3,
+2026-11-05 08:16:22,FILE-01,4625,An account failed to log on,hr_user,10.10.30.25,3,
+2026-11-05 08:16:39,FILE-01,4625,An account failed to log on,admin2,10.10.30.25,3,
+2026-11-05 08:19:58,FILE-01,4624,An account was successfully logged on,svc_print,10.10.30.25,3,
+2026-11-05 08:21:30,FILE-01,5140,A network share object was accessed (Payroll),svc_print,10.10.30.25,,
+2026-11-05 08:24:02,FILE-01,4688,A new process has been created,svc_print,,,C:\Windows\System32\schtasks.exe
+2026-11-05 08:24:03,FILE-01,4698,A scheduled task was created (PrintSpoolCheck),svc_print,,,
+2026-11-05 09:00:12,FILE-01,4624,An account was successfully logged on,jdoe,10.10.20.57,3,

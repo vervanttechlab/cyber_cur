@@ -1,0 +1,5 @@
+check_id,host,solution,version,service,realtime,last_checkin,content_date,tamper
+DH-1,SIS-01,Defender,4.18.24090,Running,On,2026-11-05 09:26,2026-11-05,On
+DH-2,REG-PC-01,Defender,4.18.24090,Running,On,2026-11-05 09:12,2026-10-30,On
+DH-3,REG-PC-01,Falcon,7.14,Stopped,-,2026-11-05 06:40,2026-11-05,On
+DH-4,LIB-PC-02,Wazuh,4.7.5,Running,-,2026-11-05 09:27,2026-11-05,On

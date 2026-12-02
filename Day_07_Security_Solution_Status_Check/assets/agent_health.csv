@@ -1,0 +1,15 @@
+check_id,host,solution,version,service,realtime,last_checkin,content_date,tamper
+H-01,DC-01,Defender,4.18.24090,Running,On,2026-11-05 09:24,2026-11-05,Off
+H-02,DC-01,Falcon,7.14,Running,-,2026-11-05 09:27,2026-11-05,On
+H-03,FS-01,Defender,4.18.24090,Running,On,2026-11-05 09:21,2026-11-04,On
+H-04,CORE-DB-01,Falcon,7.12,Running,-,2026-11-05 09:29,2026-11-05,On
+H-05,WEB-01,Wazuh,4.7.5,Running,-,2026-11-05 09:28,2026-11-05,On
+H-06,PAY-PC-02,Falcon,7.02,Running,-,2026-11-05 09:26,2026-11-05,On
+H-07,FIN-PC-03,Falcon,7.14,Running,-,2026-11-05 08:21,2026-11-05,On
+H-08,HR-LT-07,Defender,4.18.24090,Running,Off,2026-11-05 09:18,2026-11-05,On
+H-09,ENG-PC-11,Defender,4.18.24090,Running,On,2026-11-05 09:25,2026-11-05,On
+H-10,QA-PC-05,Defender,4.18.24090,Running,On,2026-11-05 09:22,2026-10-28,On
+H-11,MKT-PC-09,Wazuh,4.7.5,Stopped,-,2026-11-05 09:01,2026-11-05,On
+H-12,LOAN-PC-08,Defender,4.18.24090,Running,On,2026-11-05 09:23,2026-11-05,On
+H-13,IT-PC-01,Falcon,7.14,Running,-,2026-11-05 09:28,2026-11-05,On
+H-14,ADM-PC-02,Wazuh,4.8.0,Running,-,2026-11-05 09:29,2026-11-05,On

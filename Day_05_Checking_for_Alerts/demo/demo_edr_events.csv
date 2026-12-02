@@ -1,0 +1,14 @@
+time,host,process,signer,action,path,new_path,detection
+2026-11-05 08:14:10,LIB-PC-02,C:\Users\jsantos\AppData\Roaming\winhelper.exe,Unsigned,Rename,C:\Users\jsantos\Documents\Thesis_Ch1.docx,C:\Users\jsantos\Documents\Thesis_Ch1.docx.crypt9,
+2026-11-05 08:14:16,LIB-PC-02,C:\Users\jsantos\AppData\Roaming\winhelper.exe,Unsigned,Rename,C:\Users\jsantos\Documents\Thesis_Ch2.docx,C:\Users\jsantos\Documents\Thesis_Ch2.docx.crypt9,
+2026-11-05 08:14:22,LIB-PC-02,C:\Users\jsantos\AppData\Roaming\winhelper.exe,Unsigned,Rename,C:\Users\jsantos\Documents\Book_List.docx,C:\Users\jsantos\Documents\Book_List.docx.crypt9,
+2026-11-05 08:14:28,LIB-PC-02,C:\Users\jsantos\AppData\Roaming\winhelper.exe,Unsigned,Rename,C:\Users\jsantos\Documents\Fines_2026.docx,C:\Users\jsantos\Documents\Fines_2026.docx.crypt9,
+2026-11-05 08:14:34,LIB-PC-02,C:\Users\jsantos\AppData\Roaming\winhelper.exe,Unsigned,Rename,C:\Users\jsantos\Documents\Inventory.docx,C:\Users\jsantos\Documents\Inventory.docx.crypt9,
+2026-11-05 08:14:44,LIB-PC-02,C:\Users\jsantos\AppData\Roaming\winhelper.exe,Unsigned,Create,C:\Users\jsantos\Desktop\HOW_TO_GET_FILES_BACK.txt,,
+2026-11-05 08:30:40,REG-PC-01,C:\Windows\WinSxS\amd64_tiworker\TiWorker.exe,Microsoft Windows,Modify,C:\Windows\System32\user32.dll,,
+2026-11-05 08:31:40,REG-PC-01,C:\Windows\WinSxS\amd64_tiworker\TiWorker.exe,Microsoft Windows,Modify,C:\Windows\System32\shell32.dll,,
+2026-11-05 08:32:40,REG-PC-01,C:\Windows\WinSxS\amd64_tiworker\TiWorker.exe,Microsoft Windows,Modify,C:\Windows\System32\wininet.dll,,
+2026-11-05 09:20:05,MKT-PC-04,C:\Users\rdizon\Downloads\keygen.exe,Unsigned,Modify,D:\Shared\Marketing\photoeditor_setup.exe,,
+2026-11-05 09:21:05,MKT-PC-04,C:\Users\rdizon\Downloads\keygen.exe,Unsigned,Modify,D:\Shared\Marketing\fonts_setup.exe,,
+2026-11-05 09:21:50,MKT-PC-04,C:\ProgramData\Microsoft\Windows Defender\MsMpEng.exe,Microsoft Windows,Quarantine,D:\Shared\Marketing\photoeditor_setup.exe,,Virus:Win32/Sality.AT
+2026-11-05 09:22:05,MKT-PC-04,C:\Users\rdizon\Downloads\keygen.exe,Unsigned,Modify,D:\Shared\Marketing\posterkit_setup.exe,,

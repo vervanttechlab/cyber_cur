@@ -1,0 +1,18 @@
+host,os,type,tier
+DC-01,Windows Server 2022,Windows server,1
+FS-01,Windows Server 2022,Windows server,1
+FS-02,Windows Server 2019,Windows server,1
+CORE-DB-01,Ubuntu 22.04,Linux server,1
+WEB-01,Ubuntu 24.04,Linux server,1
+SCAN-01,Ubuntu 24.04,Linux server,2
+PAY-PC-02,Windows 11,Windows workstation,1
+FIN-PC-03,Windows 11,Windows workstation,2
+HR-LT-07,Windows 11,Windows workstation,2
+ENG-PC-11,Windows 10,Windows workstation,2
+QA-PC-05,Windows 10,Windows workstation,2
+MKT-PC-09,Windows 11,Windows workstation,2
+LOAN-PC-08,Windows 11,Windows workstation,2
+LOAN-PC-03,Windows 11,Windows workstation,2
+IT-PC-01,Windows 11,Windows workstation,2
+ADM-PC-02,Windows 11,Windows workstation,2
+DEV-PC-02,Windows 11,Tier 3 test PC,3

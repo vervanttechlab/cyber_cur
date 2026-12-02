@@ -1,0 +1,7 @@
+host,os,type,tier
+SIS-01,Windows Server 2022,Windows server,1
+REG-PC-01,Windows 11,Windows workstation,1
+LIB-PC-02,Windows 10,Windows workstation,2
+MKT-PC-04,Windows 11,Windows workstation,2
+PORTAL-01,Ubuntu 24.04,Linux server,1
+LAB-PC-15,Windows 11,Tier 3 test PC,3

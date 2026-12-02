@@ -1,0 +1,11 @@
+CHANGE CALENDAR  -  approved changes for Thursday 2026-11-05  (lab.local)
+Only APPROVED changes count as routine (SOC-SOP-02 RT5): same host, same person, inside the window.
+
+CHG-1142  APPROVED   External vulnerability scan by the contracted vendor
+          Source 198.51.100.23 -> WEB-01, EDGE-FW-01     every Thursday 09:00-11:00
+CHG-2201  APPROVED   Monthly antivirus test with the EICAR test file
+          IT-PC-01, by rmendoza (IT Security)            2026-11-05 10:00-10:30
+CHG-2203  APPROVED   Patch deployment with deploy_patches.ps1 (signed: LAB IT Code Signing)
+          ADM-PC-02, by ajimenez (IT Operations)         2026-11-05 09:00-12:00
+CHG-2209  PENDING    New help-desk accounts on DC-01 (not yet approved - do NOT treat as routine)
+          DC-01, by jtorres (IT Operations)              2026-11-06 13:00-14:00

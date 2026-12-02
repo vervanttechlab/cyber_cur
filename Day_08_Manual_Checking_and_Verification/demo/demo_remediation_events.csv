@@ -1,0 +1,4 @@
+event_id,time,host,threat,path,action,detail
+1117,2026-11-05 08:16:02,LIB-PC-02,Ransom:Win32/Crypt9.A,C:\Users\jsantos\AppData\Roaming\winhelper.exe,Quarantine,No additional actions required
+1117,2026-11-05 09:22:10,MKT-PC-04,Virus:Win32/Sality.AT,D:\Shared\Marketing\photoeditor_setup.exe,Quarantine,No additional actions required
+1118,2026-11-05 09:40:31,REG-PC-01,Trojan:Win32/Uwamson.A!ml,C:\Users\tess\AppData\Local\gradebook_sync.exe,Quarantine,Error 0x80070020: file in use by another process

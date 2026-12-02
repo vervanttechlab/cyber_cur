@@ -1,0 +1,3 @@
+# Threat intelligence feed (school demo): SHA-256  detection
+0ea7ecdedc507328c46653edac58f919e6f02526cdb1fad893b74e9e8d9c9d1a  Virus:Win32/Sality.AT
+16f374d7e94e1396cc26eb9f3474766ac12bdb5dd5f3531d495375bd0fa7d6bb  Ransom:Win32/Crypt9.A

@@ -1,0 +1,7 @@
+DEMO INDICATORS - Day 3 demonstration (from "The Enrollment Form")
+1  IP address 203.0.113.140 found on the threat-intelligence blocklist
+2  wscript.exe running a .js file from a Downloads folder
+3  Scheduled task named "EdgeUpdateCheck" pointing to C:\ProgramData\eupd.exe
+4  The same account logs in from two countries 20 minutes apart
+5  Attachment file name Enrollment_Form.zip in email logs
+6  powershell.exe started by wscript.exe with -w hidden

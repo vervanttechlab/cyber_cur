@@ -1,0 +1,14 @@
+=== CASE C-01 ===  called Maria Reyes (local 2410) at 13:05
+"Yes, the payslip viewer is gone and my laptop is normal. I restarted it as you asked. Thank you!"
+
+=== CASE C-02 ===  called Carlo Diaz (local 3155) at 13:12
+"The installers are blocked now, but every time I open the QA tools folder the antivirus pop-up
+comes back with the same virus name. It happened again five minutes ago."
+
+=== CASE C-03 ===  called Leo Uy (local 3170) at 13:20, no answer; tried again at 15:25, no answer
+
+=== CASE C-04 ===  called Rosa Mendoza (local 4120) at 13:31
+"Confirmed. putty works again and no more alerts. I checked the hash myself: it is the official release."
+
+=== CASE C-05 ===  called Alvin Jimenez (local 4135) at 13:40
+"The PC was re-imaged and restored from the clean image. It boots normally and the new scan is clean."

@@ -1,0 +1,14 @@
+time,host,event_id,detail
+2026-11-05 11:02,HR-LT-07,1001,Full scan finished; 0 threats remaining
+2026-11-05 11:05,LOAN-PC-08,1118,Quarantine failed for Trojan:Win32/Wacatac.B!ml: file in use by another process
+2026-11-05 11:09,PAY-PC-02,1119,Quarantine failed for Trojan:Win32/Phonzy.A!ml: access denied (critical)
+2026-11-05 11:12,LOAN-PC-03,1005,Scan failed: engine error 0x80508023
+2026-11-05 11:15,IT-PC-01,1117,Action taken: exclusion added for the official putty.exe hash
+2026-11-05 11:20,FIN-PC-03,1118,Remove failed for Ransom:Win32/Lockd.A: file in use; \\FS-01\Finance share still encrypted
+2026-11-05 11:24,DEV-PC-02,1001,Quick scan finished; 0 threats
+2026-11-05 11:27,MKT-PC-09,2001,Security intelligence update failed: error 0x80072ee2 (connection timed out)
+2026-11-05 11:31,ENG-PC-11,1002,Full scan stopped before it finished: the user restarted the PC
+2026-11-05 11:34,DC-01,2000,Security intelligence updated to 1.421.130.0
+2026-11-05 11:38,FS-01,1117,Action taken: Quarantine of 9 infected installers
+2026-11-05 11:42,ADM-PC-02,1000,Full scan started after re-image
+2026-11-05 11:58,ADM-PC-02,1001,Full scan finished; 0 threats

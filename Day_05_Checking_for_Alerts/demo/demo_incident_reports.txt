@@ -1,0 +1,25 @@
+=== REPORT DR-1 ===
+CHANNEL : Phone call
+RECEIVED: 2026-11-05 08:17
+FROM    : Joy Santos, Library (school)
+CONTACT : local 1802 (matches the directory)
+MESSAGE :
+  "Good morning! On the library PC, LIB-PC-02, all my Word files now end
+  in .crypt9, and a file called HOW_TO_GET_FILES_BACK.txt is on the desktop."
+
+=== REPORT DR-2 ===
+CHANNEL : SMS
+RECEIVED: 2026-11-05 08:44
+FROM    : Unknown mobile number (+63 9xx xxx 0961)
+CONTACT : The SMS says: "Ma'am Tess, Registrar"
+MESSAGE :
+  "SOC, this is Ma'am Tess. Please reset my password and text me the new one
+  and the OTP. I cannot log in and enrollment starts at 9. Salamat!"
+
+=== REPORT DR-3 ===
+CHANNEL : Chat
+RECEIVED: 2026-11-05 09:10
+FROM    : Ben Aquino, Faculty
+CONTACT : chat ID baquino (local 1940)
+MESSAGE :
+  "Hello, the projector in Room 204 has no display. Can the SOC send someone?"

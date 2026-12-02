@@ -1,0 +1,5 @@
+=== CASE DC-1 ===  called Joy Santos, Library (local 1802, directory) at 13:02
+"The PC is back and my files were restored from last night's backup. Everything opens normally."
+
+=== CASE DC-2 ===  called Jose Cruz, IT lab custodian (local 1955, directory) at 13:10
+"Students still see a 'Free Converter' window when they log in on LAB-PC-15."
