@@ -1,12 +1,12 @@
 // Progress sync with the trainer's Google Sheet (Apps Script web app in lab/sync/Code.gs).
-// The URL comes from src/sync.config.json, or ?sync=<url> for testing. Empty URL = offline mode.
-import cfg from '../sync.config.json';
+// The URL is this page's batch's Sheet (src/ui/batch.ts, from src/sync.config.json), or ?sync=<url> for testing. Empty URL = offline mode.
+import { BATCH } from './batch';
 import { trimLog, type LabState } from './store';
 
 // VITE_SYNC_URL=off (the e2e build, see .env.e2e) builds an offline lab without editing sync.config.json.
 const fromEnv = (import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_SYNC_URL;
 const fromQuery = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('sync') : null;
-export const SYNC_URL: string = (fromQuery ?? (fromEnv === 'off' ? '' : fromEnv ?? cfg.url ?? '')).trim();
+export const SYNC_URL: string = (fromQuery ?? (fromEnv === 'off' ? '' : fromEnv ?? BATCH.url)).trim();
 export const syncEnabled = () => SYNC_URL.length > 0;
 
 export type SyncStatus = { kind: 'off' | 'saving' | 'saved' | 'offline' | 'error'; text: string };

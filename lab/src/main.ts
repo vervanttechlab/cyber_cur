@@ -34,6 +34,7 @@ import { homeHtml, dayHtml, lessonHtml, filesHtml, progressHtml, dayTitle, esc, 
 import { buildPayload, autoScore, verdictLabel, when, MANUAL_LABEL, type MySubs } from './ui/submit';
 import { boardHtml, detailHtml, gradesCsv, waiting, traineeHref, type BoardData, type Detail } from './views/board';
 import { monitorHtml, pickMission, type TraineeDetail, type MonitorView } from './views/monitor';
+import { BATCH, BATCHES, switchBatch, key as batchKey } from './ui/batch';
 import { activityLogCsv, accomplishmentsCsv, FILTERS, type ClassLog, type LogTrainee } from './ui/activity';
 import { topHtml } from './ui/top';
 import { turnInRows, turnInHtml, asLabState } from './ui/turnin';
@@ -160,6 +161,11 @@ function setSyncChip(s: SyncStatus) {
 }
 
 // ------------------------------------------------------------------ sign in
+/** Which batch (class) this computer signs in to. Shown only when the trainer has more than one batch. */
+const multiBatch = () => BATCHES.length > 1;
+const batchLabel = () => (multiBatch() || !BATCHES.some((b) => b.id === BATCH.id) ? BATCH.name : '');
+const batchOptions = () => BATCHES.map((b) => `<option value="${esc(b.id)}" ${b.id === BATCH.id ? 'selected' : ''}>${esc(b.name)}</option>`).join('');
+const batchPicker = () => (multiBatch() ? `<label>Your batch<select id="batch-sel">${batchOptions()}</select></label>` : '');
 function signIn(prev?: LabState | null) {
   if (syncEnabled()) return signInOnline(prev);
   signInLocal(prev);
@@ -172,6 +178,7 @@ function signInOnline(prev?: LabState | null, msg = '') {
     <div class="brand-mark big" aria-hidden="true">&gt;_</div>
     <h2>Welcome to the CTM Virtual Lab</h2>
     <p>Sign in with your email. Your progress is saved online, so you can continue on any computer.</p>
+    ${batchPicker()}
     <label>Your full name<input name="name" required autocomplete="name" value="${esc(prev?.name ?? '')}" placeholder="e.g., Ana Reyes"></label>
     <label>Email<input name="email" required type="email" autocomplete="email" value="${esc(prev?.email ?? '')}" placeholder="you@example.com"></label>
     <p class="fine">Your trainer assigns your seat number. It gives you your own lab hosts, so do your own work.</p>
@@ -180,6 +187,8 @@ function signInOnline(prev?: LabState | null, msg = '') {
     <button class="link" type="button" id="offline">Practice offline without signing in (Activities stay locked)</button>
   </form>`;
   const f = dlg.querySelector('form') as HTMLFormElement;
+  const bsel = dlg.querySelector<HTMLSelectElement>('#batch-sel');
+  if (bsel) bsel.onchange = () => switchBatch(bsel.value);
   const val = (n: string) => (f.elements.namedItem(n) as HTMLInputElement).value.trim();
   f.onsubmit = async (e) => {
     e.preventDefault();
@@ -703,9 +712,10 @@ function openMenu() {
   const dlg = $<HTMLDialogElement>('menu-dlg');
   const theme = document.documentElement.dataset.theme ?? 'auto';
   const trainer = st.trainer && st.token && syncEnabled();
-  dlg.innerHTML = `<div class="menu-in"><div class="who">${esc(st.name)}</div><div class="muted">Seat ${String(st.seat).padStart(2, '0')}${st.email ? ` · ${esc(st.email)}` : ''}${st.trainer ? ' · trainer' : ''}</div>
+  dlg.innerHTML = `<div class="menu-in"><div class="who">${esc(st.name)}</div><div class="muted">Seat ${String(st.seat).padStart(2, '0')}${st.email ? ` · ${esc(st.email)}` : ''}${st.trainer ? ' · trainer' : ''}${batchLabel() ? ` · ${esc(batchLabel())}` : ''}</div>
     <a class="btn" href="#/progress" data-close>My progress</a>
     ${trainer ? '<button class="btn" id="btn-board">Trainer board</button><button class="btn" id="btn-report">Class report</button>' : ''}
+    ${trainer && multiBatch() ? `<label class="small muted" style="margin:6px 0 0">Batch (each has its own Sheet)<select id="menu-batch">${batchOptions()}</select></label>` : ''}
     <div class="small muted" style="margin:6px 0 0">Theme</div>
     <div class="seg2">${['auto', 'light', 'dark'].map((t) => `<button data-theme="${t}" class="${theme === t ? 'on' : ''}">${t[0].toUpperCase() + t.slice(1)}</button>`).join('')}</div>
     <button class="btn" id="btn-news">🆕 What's new</button>
@@ -722,6 +732,9 @@ function openMenu() {
   $('btn-board')?.addEventListener('click', () => { dlg.close(); go('#/board'); });
   $('btn-user').onclick = switchUser;
   $('btn-news').onclick = () => { dlg.close(); updates.whatsNew(); };
+  const mb = dlg.querySelector<HTMLSelectElement>('#menu-batch');
+  // save this batch's work online first; the other batch has its own sign-in, kept on this computer
+  if (mb) mb.onchange = async () => { mb.disabled = true; saveNow(st); if (st.token) await flushNow(); switchBatch(mb.value); };
   if (!dlg.open) dlg.showModal();
 }
 $('btn-menu').onclick = openMenu;
@@ -884,6 +897,7 @@ async function renderBoard(refresh = false) {
   if (route.name !== 'board') return;
   if (!boardDay) boardDay = board.openDays.find((d) => packOf(d)) ?? board.subs.map((s) => s.day).sort((a, b) => b - a)[0] ?? DAYS[0].day;
   v.innerHTML = boardHtml(board, PACKS, boardDay);
+  const kick = v.querySelector('.pagehead .kicker'); if (kick && batchLabel()) kick.textContent = `${batchLabel()} · ${kick.textContent}`;
   ($('bd-day') as HTMLSelectElement).onchange = (e) => { boardDay = Number((e.target as HTMLSelectElement).value); history.replaceState(null, '', `#/board/${boardDay}`); document.body.dataset.route = location.hash; renderBoard(); };
   $('bd-refresh').onclick = () => renderBoard(true);
   $('bd-csv').onclick = () => download(`CTM_Grades_${new Date().toISOString().slice(0, 10)}.csv`, gradesCsv(board!, PACKS), 'text/csv;charset=utf-8');
@@ -1194,7 +1208,7 @@ async function openShare(s: Share) {
 // ------------------------------------------------------------------ team: the fill-in offer and "ready to submit"
 // When a teammate shares the activity I am on (when I open it, or while I work on it), a modal offers to fill in my whole
 // worksheet with their answers. Each offer is answered once (per share, per account, on this computer).
-const offerKey = () => `ctm-share-offer:${st?.email ?? ''}`;
+const offerKey = () => batchKey(`ctm-share-offer:${st?.email ?? ''}`);
 function offersDone(): Record<string, number> { try { return JSON.parse(localStorage.getItem(offerKey()) || '{}'); } catch { return {}; } }
 function offerDone(list: Share[]) {
   const o = offersDone();
