@@ -1,5 +1,17 @@
 [
   {
+    "id": "2026-12-05-top-trainees",
+    "date": "5 Dec 2026",
+    "title": "Top trainees for your trainer",
+    "items": [
+      "🏆 Your trainer can now see the class ranking: how far each trainee has gone in the day's activities, with their submissions and lab work."
+    ],
+    "trainer": [
+      "New Top trainees page (🏆 Top 15 on the Trainer board, or Top trainees in the side menu). For each trainee it shows progress %, activities finished, submitted, Competent, answer checks (best score), commands, evidence, videos, time active and the latest activity, ranked best first. It fits on one screen, ready for a screenshot.",
+      "Choose a day or All days, and Top 10, 15, 20 or Everyone. It uses the activity log the lab already keeps: no Code.gs change beyond the one for the board's day button."
+    ]
+  },
+  {
     "id": "2026-12-05-day-competent",
     "date": "5 Dec 2026",
     "title": "Faster grading for your trainer",

@@ -531,3 +531,21 @@ dialog::backdrop { background: rgba(14,26,46,.7); }
 .lxform .radio input { margin-top: 3px; }
 @media (max-width: 700px) { .mlog td:nth-child(4) { display: none; } .tstate { max-width: 160px; } }
 .tcell .bd-day, .tcell .daydone { margin-top: 4px; }
+/* Top trainees: one screenshot-sized card */
+.topreport { padding: 14px 20px; display: flex; flex-direction: column; gap: 12px; }
+.tp-card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+.tp-head { display: flex; align-items: flex-end; gap: 12px; justify-content: space-between; }
+.tp-head h2 { margin: 2px 0 0; font-size: 20px; }
+.tp-table td { vertical-align: middle; padding: 5px 8px; }
+.tp-table th { padding: 7px 8px; }
+.tp-table .center { text-align: center; }
+.tp-rank { font-size: 16px; font-weight: 700; text-align: center; width: 34px; }
+.tp-podium td { background: var(--warn-bg); }
+.tp-pct { white-space: nowrap; min-width: 150px; }
+.tp-pct b { display: inline-block; width: 42px; text-align: right; font-family: var(--mono); }
+.tp-bar { display: inline-block; vertical-align: middle; width: 96px; height: 9px; border-radius: 5px; background: var(--line); overflow: hidden; margin-right: 4px; }
+.tp-bar span { display: block; height: 100%; background: var(--accent); }
+.tp-bar span.full { background: var(--good); }
+.tp-latest { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tp-foot { margin: 0; }
+.tp-table .nowrap { white-space: nowrap; }

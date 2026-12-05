@@ -121,6 +121,21 @@ test('submit an activity, the trainer grades it and returns it for redo, the tra
   await expect(row.locator('.daydone')).toHaveText('Day 2 ✓');
   await expect(row.locator('.bcell .tag.good')).toHaveCount(await row.locator('.bcell').count());
   await coach.screenshot({ path: 'e2e/shots/64-trainer-day-marked.png' });
+  // Top trainees: the day's ranking in one page (Kim: every Day 2 activity Competent = 100%)
+  await expect(kim.locator('#sync')).toHaveText(/Saved online \d/, { timeout: 15000 }); // Kim's commands and checks are on the server
+  await coach.locator('#bd-top').click();
+  await coach.waitForFunction(() => document.body.dataset.route === '#/top/2');
+  const top = coach.locator('.tp-table tbody tr', { hasText: 'Kim Aquino' });
+  await expect(top).toContainText('100%');
+  await expect(top).toContainText('4 C');
+  await expect(top.locator('td').nth(6)).toContainText('best 2/3'); // Check my answers: 2 of the 3 answers typed were right
+  await expect(top.locator('td').nth(7)).toHaveText('1'); // ipconfig
+  await expect(coach.locator('.tp-head h2')).toContainText('Top 15 trainees · Day 2');
+  await coach.screenshot({ path: 'e2e/shots/67-top-trainees.png' });
+  await coach.locator('#tp-day').selectOption('0');
+  await coach.waitForFunction(() => document.body.dataset.route === '#/top/0');
+  await expect(coach.locator('.tp-head h2')).toContainText('All days');
+  await coach.evaluate(() => { location.hash = '#/board/2'; });
   await poll(kim);
   await openDay(kim, 2);
   await expect(kim.locator('#view .row[data-m="d2-act2.2"]')).toContainText('COMPETENT');
