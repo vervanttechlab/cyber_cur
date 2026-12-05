@@ -4,7 +4,9 @@
 import type { GradeCtx, Mission, Worksheet } from '../missions/types';
 import type { LabState } from './store';
 
-export interface SubResult { act: string; day: number; title: string; attempt: number; attempts: number; ts: number; score: number; max: number; verdict: '' | 'C' | 'NYC'; feedback: string; gradedAt: number; late: boolean }
+export interface SubResult { act: string; day: number; title: string; attempt: number; attempts: number; ts: number; score: number; max: number; verdict: '' | 'C' | 'NYC'; feedback: string; gradedAt: number; late: boolean; manual?: boolean }
+/** The label of work sent outside the lab (e.g. on Messenger) that the trainer checked: sync/Code.gs submitFor. */
+export const MANUAL_LABEL = 'Manual submission · Verified';
 export interface MySubs { latest: Record<string, SubResult>; redo: Record<string, { note: string; at: number }> }
 export interface BoardSub extends SubResult { email: string }
 export interface Payload {
@@ -13,6 +15,7 @@ export interface Payload {
   steps: string[]; stepsTotal: number; watched: string; started: number;
   evidence: { time: string; host: string; cmd: string; text: string; note: string }[];
   log: { time: string; host: string; line: string; out?: string }[];
+  manual?: boolean; verified?: boolean; by?: string; received?: number; note?: string;   // Manual submission · Verified
 }
 
 /** Every answer key of a worksheet (table cells and fields). */

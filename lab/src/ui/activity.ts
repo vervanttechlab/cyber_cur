@@ -156,7 +156,7 @@ export function accomplishmentsCsv(data: ClassLog, packs: ScenarioPack[]): strin
       const last = checks[checks.length - 1];
       const cmds = (s.log ?? []).filter((l) => l.mission === m.title).length;
       const ev = (s.evidence ?? []).filter((e) => e.mission === m.title).length;
-      const sub = data.subs.filter((x) => x.email === t.email && x.act === m.id).sort((a, b) => a.ts - b.ts).pop();
+      const sub = data.subs.filter((x) => x.email === t.email && x.act === m.id).sort((a, b) => a.attempt - b.attempt).pop();
       const started = s.started?.[m.id] ?? 0;
       if (!started && !done.length && !cmds && !sub && !checks.length) continue; // not worked on
       const fin = s.finished?.[m.id];

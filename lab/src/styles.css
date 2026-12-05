@@ -553,3 +553,8 @@ dialog::backdrop { background: rgba(14,26,46,.7); }
 .tp-latest { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tp-foot { margin: 0; }
 .tp-table .nowrap { white-space: nowrap; }
+.tbtns { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; } .tbtns .bd-day, .tbtns .daydone { margin-top: 0; }
+.ti-fields { display: flex; flex-wrap: wrap; gap: 14px; align-items: end; margin: 8px 0 10px; } .ti-fields label { display: flex; flex-direction: column; gap: 3px; } .ti-fields label:has(input[type=checkbox]) { flex-direction: row; align-items: center; gap: 6px; }
+.ti-fields input[type=text] { width: 240px; } .ti-table td { vertical-align: middle; } .ti-table tr.muted td { color: var(--muted); }
+.tag.manual { background: var(--good-bg); color: var(--good); border-color: var(--good); }
+.ti-verify { display: flex; gap: 8px; align-items: center; margin: 10px 0 4px; padding: 8px 10px; background: var(--warn-bg); border-radius: 6px; }

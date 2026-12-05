@@ -1,5 +1,18 @@
 [
   {
+    "id": "2026-12-05-manual-verified",
+    "date": "5 Dec 2026",
+    "title": "Work sent on Messenger counts",
+    "items": [
+      "✉ If you sent your work to your trainer outside the lab (for example your exported notebook on Messenger), your trainer can record it as \"Manual submission · Verified\" after checking your evidence. You will see that label on the activity."
+    ],
+    "trainer": [
+      "New ✉ Manual… button under each trainee's name on the Trainer board. Tick the activities you checked in their Messenger submission, enter the date received, confirm \"I checked the evidence (Verified)\", and record them as Manual submission · Verified (Competent ticked by default).",
+      "Nothing is filled in for the trainee: lab work they saved is attached as it is; otherwise only the record is kept. The label shows on the board, in the submission, to the trainee, in Top trainees (counts in full, flagged ✉) and in the grades CSV (Source column).",
+      "Needs the new Code.gs: paste it, run setup (it refreshes the Submissions header), and deploy a new version."
+    ]
+  },
+  {
     "id": "2026-12-05-top-trainees",
     "date": "5 Dec 2026",
     "title": "Top trainees for your trainer",

@@ -31,11 +31,12 @@ import { Updates } from './ui/updates';
 import { teamsHtml, teamList, changes as teamChanges, balance, type TeamDraft } from './views/teams';
 import { watchFor, dayVideos, videoTitle } from './missions/watch';
 import { homeHtml, dayHtml, lessonHtml, filesHtml, progressHtml, dayTitle, esc, code, type PageCtx, type Lesson } from './views/pages';
-import { buildPayload, autoScore, verdictLabel, when, type MySubs } from './ui/submit';
+import { buildPayload, autoScore, verdictLabel, when, MANUAL_LABEL, type MySubs } from './ui/submit';
 import { boardHtml, detailHtml, gradesCsv, waiting, traineeHref, type BoardData, type Detail } from './views/board';
 import { monitorHtml, pickMission, type TraineeDetail, type MonitorView } from './views/monitor';
 import { activityLogCsv, accomplishmentsCsv, FILTERS, type ClassLog, type LogTrainee } from './ui/activity';
 import { topHtml } from './ui/top';
+import { turnInRows, turnInHtml, asLabState } from './ui/turnin';
 
 const PACKS: ScenarioPack[] = [DAY2, DAY3, DAY4, DAY5, DAY6, DAY7, DAY8, DAY9, WORKSPACE];
 const ALL = PACKS.flatMap((p) => p.missions);
@@ -53,6 +54,7 @@ let nbTab: 'ws' | 'ev' | 'notes' | 'log' = 'ws';
 let grades: Record<string, Record<string, { ok: boolean; hint?: string }>> = {};
 type Route = { name: 'home' } | { name: 'day'; day: number } | { name: 'lesson'; day: number; k: number } | { name: 'files'; day: number } | { name: 'work'; id: string } | { name: 'progress' } | { name: 'board'; bday?: number } | { name: 'trainee'; email: string; act?: string } | { name: 'teams' } | { name: 'top'; day: number };
 let route: Route = { name: 'home' };
+let topData: ClassLog | null = null, topLimit = 15;   // Top trainees page (renderTop)
 
 const mission = () => ALL.find((m) => m.id === st.missionId) ?? ALL[0];
 const pack = () => PACKS.find((p) => p.missions.includes(mission()))!;
@@ -301,6 +303,7 @@ function onRoute() {
     if (st.missionId !== m.id) { st.missionId = m.id; activeHost = m.hosts[0]; save(st); }
     if (!m.hosts.includes(activeHost)) activeHost = m.hosts[0];
   }
+  if (r.name === 'top' && route.name !== 'top') topData = null; // fresh each time the page is opened
   route = r;
   renderAll();
   if (r.name !== 'work') $('view').scrollTop = 0;
@@ -889,6 +892,52 @@ async function renderBoard(refresh = false) {
   $('bd-next').onclick = () => { const q = waiting(board!); const n = q.find((s) => s.day === boardDay) ?? q[0]; if (n) openDetail(n.email, n.act); };
   v.querySelectorAll<HTMLButtonElement>('.bcell').forEach((b) => b.onclick = () => b.classList.contains('live') ? go(traineeHref(b.dataset.email!, b.dataset.act!)) : openDetail(b.dataset.email!, b.dataset.act!));
   v.querySelectorAll<HTMLButtonElement>('.bd-day').forEach((b) => b.onclick = () => markDay(b, b.dataset.email!, boardDay));
+  v.querySelectorAll<HTMLButtonElement>('.bd-turnin').forEach((b) => b.onclick = () => openTurnIn(b.dataset.email!, boardDay));
+}
+
+/** "✉ Manual submission…": record work sent outside the lab (e.g. Messenger) as Manual submission · Verified, dated when received. */
+async function openTurnIn(email: string, day: number) {
+  const dlg = $<HTMLDialogElement>('board-dlg');
+  dlg.innerHTML = '<div class="dbody"><p class="muted">Loading…</p></div>';
+  if (!dlg.open) dlg.showModal();
+  let x: TraineeDetail;
+  try { x = await api<TraineeDetail>('trainee', { token: st.token, email }); }
+  catch (e) { dlg.innerHTML = `<div class="dbody"><p class="err">${esc((e as Error).message)}</p><button class="btn" id="ti-close">Close</button></div>`; $('ti-close').onclick = () => dlg.close(); return; }
+  const acts = packOf(day)!.missions.filter((m) => m.kind === 'activity');
+  const seatNo = x.seat || 1;
+  if (!seatCache.has(seatNo)) seatCache.set(seatNo, seatHosts(seatNo));
+  const seat = seatCache.get(seatNo)!;
+  const ctx = { facts: seat.facts, hosts: { 'demo-win': demoWindows(), 'demo-linux': demoLinux(), 'seat-win': seat.win, 'seat-linux': seat.linux } as Record<HostId, Host> };
+  const rows = turnInRows(asLabState(x.state as Partial<LabState> | null, seatNo), acts, x.subs.filter((s) => s.day === day), ctx);
+  dlg.innerHTML = turnInHtml(x.name || email, day, rows);
+  $('ti-close').onclick = () => dlg.close();
+  const boxes = [...dlg.querySelectorAll<HTMLInputElement>('[data-ti]')];
+  const picked = () => boxes.filter((b) => b.checked).map((b) => rows[Number(b.dataset.ti)]);
+  const verified = $<HTMLInputElement>('ti-v');
+  const count = () => { const n = picked().length; $('ti-go').textContent = `Record ${n} activit${n === 1 ? 'y' : 'ies'} as ${MANUAL_LABEL}`; ($('ti-go') as HTMLButtonElement).disabled = !n || !verified.checked; };
+  boxes.forEach((b) => b.onchange = count); verified.onchange = count; count();
+  ($('ti-form') as HTMLFormElement).onsubmit = async (e) => {
+    e.preventDefault();
+    const at = new Date(($('ti-at') as HTMLInputElement).value).getTime();
+    if (!at) return void ($('ti-err').textContent = 'Enter the date the work was received.');
+    const note = ($('ti-note') as HTMLInputElement).value.trim(), competent = ($('ti-c') as HTMLInputElement).checked;
+    // the trainee's own saved lab work when there is some; otherwise the record only (nothing is filled in)
+    const items = picked().map((r) => (r.hasWork ? { act: r.m.id, title: r.m.title, score: r.payload.auto, max: r.payload.max, payload: r.payload } : { act: r.m.id, title: r.m.title, score: 0, max: 0, payload: {} }));
+    const go = $<HTMLButtonElement>('ti-go'); go.disabled = true; go.textContent = 'Recording…';
+    let r: { submitted: number; subs: BoardData['subs'] };
+    try { r = await api('submitFor', { token: st.token, email, day, at, note, verified: verified.checked, competent, items }); }
+    catch (er) {
+      const msg = (er as Error).message;
+      $('ti-err').textContent = msg + (/Unknown action/.test(msg) ? ' Paste the new Code.gs and deploy a new version first.' : '');
+      return count();
+    }
+    if (board) {
+      for (const s of r.subs) { const i = board.subs.findIndex((y) => y.email === s.email && y.act === s.act); if (i >= 0) board.subs[i] = s; else board.subs.push(s); }
+      board.redo = board.redo.filter((y) => !(y.email === email && r.subs.some((s) => s.act === y.act)));
+    }
+    dlg.close(); renderBoard();
+    toast(`${esc(x.name || email)} · Day ${day}: ${r.submitted} activit${r.submitted === 1 ? 'y' : 'ies'} recorded as ${MANUAL_LABEL}${competent ? ', Competent' : ''}`);
+  };
 }
 
 /** "✓ Day N C" on the board: first click asks, the second marks every activity of the day Competent (one server call, no dialog). */
@@ -1026,7 +1075,7 @@ async function openDetail(email: string, act: string, attempt?: number) {
   try { x = await api<Detail>('submission', { token: st.token, email, act, attempt }); }
   catch (e) { dlg.innerHTML = `<div class="dbody"><p class="err">${esc((e as Error).message)}</p><button class="btn" id="dt-close">Close</button></div>`; $('dt-close').onclick = () => dlg.close(); return; }
   const m = ALL.find((y) => y.id === act);
-  const recheck = m?.worksheet && x.payload ? recheckOn(x.seat, m, x.payload.ws) : null;
+  const recheck = m?.worksheet && x.payload?.ws ? recheckOn(x.seat, m, x.payload.ws) : null; // a manual record without lab work has no answers
   const others = () => waiting(board ?? { subs: [] } as unknown as BoardData).filter((s) => !(s.email === email && s.act === act));
   dlg.innerHTML = detailHtml(x, m, recheck, others().length);
   $('dt-close').onclick = () => dlg.close();
@@ -1254,7 +1303,6 @@ function showReady(m: Mission, force = false) {
 // ------------------------------------------------------------------ teams page (trainer)
 let teamDraft: TeamDraft = { teams: {}, extra: [] };
 // Top trainees (trainer): one screenshot-sized ranking of a day or all days, from the class activity log
-let topData: ClassLog | null = null, topLimit = 15;
 const topMemo = new WeakMap<ClassLog, Map<string, ReturnType<typeof recheckOn>>>();
 async function renderTop(refresh = false) {
   const v = $('view');

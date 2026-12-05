@@ -1,9 +1,11 @@
 // Top trainees: one screenshot-sized summary of a day (or all days) for the trainer, ranked by a WORK SCORE built only
 // from the evidence of real lab work: steps done, correct answers, pinned evidence. Grades (C/NYC) and the board's
-// "✓ Day N C" are shown but never raise the rank. Built from the classLog action (sync/Code.gs). Unit-tested in tests/top.test.ts.
+// "✓ Day N C" are shown but never raise the rank. A "Manual submission · Verified" (work sent outside the lab whose
+// evidence the trainer checked) counts as a full activity, flagged ✉. Built from the classLog action (sync/Code.gs). Unit-tested in tests/top.test.ts.
 import type { Mission, ScenarioPack } from '../missions/types';
 import type { ClassLog, LogTrainee } from './activity';
 import { timeline, timeOf, stampOf } from './activity';
+import { MANUAL_LABEL } from './submit';
 
 /** Points per activity (100 in all). An activity without auto-checked answers gives the answer points to the steps. */
 export const POINTS = { steps: 40, answers: 40, evidence: 20 };
@@ -18,6 +20,7 @@ export interface TopRow {
   ok: number; max: number;  // correct answers / answers the lab can check, all activities together
   done: number;             // activities finished by the trainee (every step done, answers checked)
   submitted: number; c: number; total: number;
+  manual: number;           // activities recorded as Manual submission · Verified (full credit)
   checks: number;           // "Check my answers" used
   commands: number; evidence: number; videos: number;
   first: number; last: number;    // first and last dated event of the day (ms)
@@ -41,7 +44,7 @@ export function actScore(t: LogTrainee, m: Mission, answers: { auto: number; max
 
 /** Answers from what the trainee turned in: the latest real submission's auto score (trainer-made rows have max 0). */
 export const submittedAnswers = (data: ClassLog): Answers => (t, m) => {
-  const sub = data.subs.filter((x) => x.email === t.email && x.act === m.id && num(x.max)).sort((a, b) => a.ts - b.ts).pop();
+  const sub = data.subs.filter((x) => x.email === t.email && x.act === m.id && num(x.max)).sort((a, b) => a.attempt - b.attempt).pop();
   return sub ? { auto: num(sub.score), max: num(sub.max) } : null;
 };
 
@@ -54,12 +57,14 @@ export function topRows(data: ClassLog, packs: ScenarioPack[], day: number, answ
   const avg = (xs: number[]) => (acts.length ? xs.reduce((a, b) => a + b, 0) / acts.length : 0);
   const rows = data.trainees.map((t): TopRow => {
     const s = t.state ?? {};
-    const sub = (m: Mission) => data.subs.filter((x) => x.email === t.email && x.act === m.id).sort((a, b) => a.ts - b.ts).pop();
+    const sub = (m: Mission) => data.subs.filter((x) => x.email === t.email && x.act === m.id).sort((a, b) => a.attempt - b.attempt).pop();
     const per = acts.map((m) => {
       // the live answers, re-checked; when they are not available (or score lower than what was turned in), the submission
       const live = answers(t, m), turned = fromSub(t, m);
       const a = !live || !live.max ? turned : turned && turned.auto / turned.max > live.auto / live.max ? turned : live;
-      return { m, sub: sub(m), w: actScore(t, m, a) };
+      const sb = sub(m), w = actScore(t, m, a);
+      // checked by the trainer outside the lab: full credit (the lab work, if any, is still shown in the counts)
+      return { m, sub: sb, w: sb?.manual ? { ...w, steps: m.worksheet?.grade ? POINTS.steps : POINTS.steps + POINTS.answers, answers: m.worksheet?.grade ? POINTS.answers : 0, evidence: POINTS.evidence, score: 100 } : w };
     });
     const ev = timeline(t, packs).filter((e) => e.kind !== 'signin' && inDay(e.day));
     const last = ev[ev.length - 1];
@@ -68,7 +73,7 @@ export function topRows(data: ClassLog, packs: ScenarioPack[], day: number, answ
       t, score: Math.round(avg(per.map((x) => x.w.score))),
       stepsPts: Math.round(avg(per.map((x) => x.w.steps))), answersPts: Math.round(avg(per.map((x) => x.w.answers))), evidencePts: Math.round(avg(per.map((x) => x.w.evidence))),
       ok: per.reduce((n, x) => n + x.w.ok, 0), max: per.reduce((n, x) => n + x.w.max, 0),
-      done: acts.filter(fin).length, submitted: per.filter((x) => x.sub && num(x.sub.max)).length, c: per.filter((x) => x.sub?.verdict === 'C').length, total: acts.length,
+      done: acts.filter(fin).length, manual: per.filter((x) => x.sub?.manual).length, submitted: per.filter((x) => x.sub && (num(x.sub.max) || x.sub.manual)).length, c: per.filter((x) => x.sub?.verdict === 'C').length, total: acts.length,
       checks: (s.checks ?? []).filter((c) => ids.has(c.mission)).length,
       commands: (s.log ?? []).filter((l) => titles.has(l.mission)).length, evidence: (s.evidence ?? []).filter((e) => titles.has(e.mission)).length,
       videos: Object.keys(s.watchedAt ?? {}).filter((id) => ids.has(id) && s.watched?.[id] !== 'skipped').length,
@@ -82,7 +87,8 @@ export function topRows(data: ClassLog, packs: ScenarioPack[], day: number, answ
 }
 
 const esc = (s: string) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
-const span = (a: number, b: number, allDays: boolean) => (!a ? '' : allDays ? `${stampOf(a)} – ${stampOf(b)}` : `${timeOf(a).replace(/:\d\d (?=[AP]M)/, ' ')} – ${timeOf(b).replace(/:\d\d (?=[AP]M)/, ' ')}`);
+const sameDate = (a: number, b: number) => new Date(a).toDateString() === new Date(b).toDateString();
+const span = (a: number, b: number, allDays: boolean) => (!a ? '' : allDays || !sameDate(a, b) ? `${stampOf(a)} – ${stampOf(b)}` : `${timeOf(a).replace(/:\d\d (?=[AP]M)/, ' ')} – ${timeOf(b).replace(/:\d\d (?=[AP]M)/, ' ')}`);
 
 export function topHtml(data: ClassLog, packs: ScenarioPack[], day: number, limit: number, answers?: Answers): string {
   const all = topRows(data, packs, day, answers), rows = limit ? all.slice(0, limit) : all;
@@ -97,7 +103,7 @@ export function topHtml(data: ClassLog, packs: ScenarioPack[], day: number, limi
         <div class="small muted">steps ${r.stepsPts} · ans ${r.answersPts} · ev ${r.evidencePts}</div></td>
       <td class="center">${r.max ? `${r.ok}/${r.max}<div class="small muted">${Math.round((100 * r.ok) / r.max)}% correct</div>` : '<span class="muted">–</span>'}</td>
       <td class="center">${r.evidence}</td><td class="center">${r.commands}</td>
-      <td class="center">${r.done}/${r.total}</td><td class="center">${r.submitted}/${r.total}</td><td class="center">${r.c ? `<span class="tag good">${r.c} C</span>` : '<span class="muted">–</span>'}</td>
+      <td class="center">${r.done}/${r.total}</td><td class="center">${r.submitted}/${r.total}</td><td class="center">${r.c ? `<span class="tag good">${r.c} C</span>` : '<span class="muted">–</span>'}${r.manual ? `<div class="small" title="${MANUAL_LABEL}">✉ ${r.manual} manual · verified</div>` : ''}</td>
       <td class="center">${r.checks || '–'}</td><td class="center">${r.videos}</td>
       <td class="small nowrap">${esc(span(r.first, r.last, !day))}</td>
       <td class="small tp-latest" title="${esc(r.latest)}">${esc(r.latest)}</td></tr>`).join('');
@@ -113,6 +119,6 @@ export function topHtml(data: ClassLog, packs: ScenarioPack[], day: number, limi
         <span><b>${all.filter((r) => r.score === 100).length}</b> with a full score</span><span><b>${all.reduce((n, r) => n + r.submitted, 0)}</b> submitted</span><span><b>${all.reduce((n, r) => n + r.c, 0)}</b> Competent</span></div>
       <table class="rp-table tp-table"><thead><tr><th>#</th><th>Trainee</th><th>Work score</th><th>Correct answers</th><th>Evidence</th><th>Commands</th><th>Finished</th><th>Submitted</th><th>Verdict</th><th>Checks</th><th>Videos</th><th>Active</th><th>Latest activity</th></tr></thead>
         <tbody>${body || '<tr><td colspan="13" class="muted">No lab work on these activities yet.</td></tr>'}</tbody></table>
-      <p class="small muted tp-foot">Work score (0–100) = the average over the activities of: steps done (${POINTS.steps} pts), correct answers re-checked on the trainee's own seat, out of every answer (${POINTS.answers} pts), and evidence pinned (${POINTS.evidence} pts). Only real lab work counts: a Competent verdict or "✓ Day C" does not raise the rank. Ties: more evidence, more commands, then who got there first.</p>
+      <p class="small muted tp-foot">Work score (0–100) = the average over the activities of: steps done (${POINTS.steps} pts), correct answers re-checked on the trainee's own seat, out of every answer (${POINTS.answers} pts), and evidence pinned (${POINTS.evidence} pts). Only real lab work counts: a Competent verdict or "✓ Day C" does not raise the rank; an activity recorded as ✉ ${MANUAL_LABEL} (evidence checked by the trainer outside the lab) counts in full. Ties: more evidence, more commands, then who got there first.</p>
     </div></div>`;
 }

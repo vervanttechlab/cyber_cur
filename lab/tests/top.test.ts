@@ -77,6 +77,14 @@ describe('Top trainees report', () => {
     expect(topRows(tie2, PACKS, 5, () => null).map((x) => x.t.name)).toEqual(['Yo', 'Xi']);
   });
 
+  it('a Manual submission · Verified counts in full, flagged; a plain trainer C does not', () => {
+    const msub = { ...sub('dee@example.com', A1.id, 'C', at(10, 0)), manual: true };
+    const rows = topRows({ ...data, trainees: [cy, { ...dee, state: {} }], subs: [...data.subs, msub] }, PACKS, 5, () => null);
+    expect(rows.map((r) => r.t.name)).toEqual(['Dee Tan']);                   // Cy (C without work) still not listed
+    expect(rows[0]).toMatchObject({ score: Math.round(100 / acts5.length), manual: 1, submitted: 1, c: 1 });
+    expect(topHtml({ ...data, trainees: [{ ...dee, state: {} }], subs: [msub] }, PACKS, 5, 15, () => null)).toContain('✉ 1 manual · verified');
+  });
+
   it('all days: every activity counts', () => {
     const rows = topRows(data, PACKS, 0, live);
     expect(rows[0].total).toBe(PACKS.flatMap((p) => p.missions).filter((m) => m.kind === 'activity').length);
