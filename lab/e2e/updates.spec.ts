@@ -1,7 +1,10 @@
 // Update notices: a newer build is published while a trainee works. A modal tells them; Later keeps everything as it is;
 // Update now saves and reloads with the work kept. A returning trainee who missed an update sees "What's new" once.
 import { test, expect } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 import { openMission, signInOnline, menu } from './lab';
+
+const NEWEST = JSON.parse(readFileSync(new URL('../src/whatsnew.json', import.meta.url), 'utf8'))[0].title as string;
 
 const NEWER = { version: '2999-01-01T00:00:00.000Z', notes: [{ id: 'e2e-new', date: '1 Jan 2999', title: 'Faster terminals', items: ['The terminal opens faster.'], trainer: ['Only for trainers.'] }] };
 
@@ -59,7 +62,7 @@ test('a returning trainee who missed an update sees What\'s new once; the menu s
   await page.reload();
   const dlg = page.locator('#update-dlg');
   await expect(dlg).toContainText("What's new in the lab", { timeout: 10000 });
-  await expect(dlg).toContainText('Team rooms');
+  await expect(dlg).toContainText(NEWEST); // the newest release note
   await dlg.getByRole('button', { name: 'OK' }).click();
   await page.reload();
   await expect(page.locator('#who')).toContainText('Nora Cruz');

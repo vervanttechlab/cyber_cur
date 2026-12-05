@@ -883,6 +883,31 @@ async function renderBoard(refresh = false) {
   $('bd-log').onclick = () => openLogExport();
   $('bd-next').onclick = () => { const q = waiting(board!); const n = q.find((s) => s.day === boardDay) ?? q[0]; if (n) openDetail(n.email, n.act); };
   v.querySelectorAll<HTMLButtonElement>('.bcell').forEach((b) => b.onclick = () => b.classList.contains('live') ? go(traineeHref(b.dataset.email!, b.dataset.act!)) : openDetail(b.dataset.email!, b.dataset.act!));
+  v.querySelectorAll<HTMLButtonElement>('.bd-day').forEach((b) => b.onclick = () => markDay(b, b.dataset.email!, boardDay));
+}
+
+/** "✓ Day N C" on the board: first click asks, the second marks every activity of the day Competent (one server call, no dialog). */
+async function markDay(b: HTMLButtonElement, email: string, day: number) {
+  if (!b.dataset.sure) {
+    b.dataset.sure = '1'; b.classList.add('primary'); b.textContent = 'Sure? Click again';
+    setTimeout(() => { if (b.isConnected && !b.disabled) { delete b.dataset.sure; b.classList.remove('primary'); b.textContent = `✓ Day ${day} C`; } }, 4000);
+    return;
+  }
+  const acts = packOf(day)!.missions.filter((m) => m.kind === 'activity');
+  b.disabled = true; b.textContent = 'Saving…';
+  let r: { marked: number; subs: BoardData['subs'] };
+  try { r = await api('gradeDay', { token: st.token, email, day, acts: acts.map((m) => ({ act: m.id, title: m.title })) }); }
+  catch (e) {
+    b.disabled = false; delete b.dataset.sure; b.classList.remove('primary'); b.textContent = `✓ Day ${day} C`;
+    return toast(`${esc((e as Error).message)}${/Unknown action/.test((e as Error).message) ? ' Paste the new Code.gs and deploy a new version.' : ''}`);
+  }
+  if (board) {
+    for (const s of r.subs) { const i = board.subs.findIndex((x) => x.email === s.email && x.act === s.act); if (i >= 0) board.subs[i] = s; else board.subs.push(s); }
+    board.redo = board.redo.filter((x) => !(x.email === email && acts.some((m) => m.id === x.act)));
+  }
+  const t = board?.trainees.find((x) => x.email === email);
+  renderBoard();
+  toast(`${esc(t?.name || email)} · Day ${day}: ${r.marked ? `${r.marked} activit${r.marked === 1 ? 'y' : 'ies'} marked Competent` : 'already all Competent'}`);
 }
 
 /** Grade answers with the trainee's own seat hosts (rebuilt from the seat number, kept for the session). */

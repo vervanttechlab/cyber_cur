@@ -267,6 +267,42 @@ describe('CTM Virtual Lab sync (Code.gs)', () => {
       expect(g.post({ action: 'mine', token: ana }).subs.redo).toEqual({});
     });
 
+    it('gradeDay: one click marks every activity of a day Competent, submitted or not', () => {
+      const { g, ana, ben, coach } = setupClass();
+      const acts = [{ act: 'd5-act5.1', title: 'Activity 5.1 · A' }, { act: 'd5-act5.2', title: 'Activity 5.2 · B' }, { act: 'd5-act5.3', title: 'Activity 5.3 · C' }, { act: 'd5-act5.4', title: 'Activity 5.4 · D' }];
+      g.post({ action: 'submit', token: ana, day: 5, act: 'd5-act5.1', title: 'Activity 5.1 · A', score: 20, max: 30, payload: { ws: { x: '1' } } }); // not graded yet
+      g.post({ action: 'submit', token: ana, day: 5, act: 'd5-act5.2', title: 'Activity 5.2 · B', score: 5, max: 9, payload: {} });
+      g.post({ action: 'grade', token: coach, email: 'ana@example.com', act: 'd5-act5.2', verdict: 'NYC', feedback: 'Recheck the SLA.' });
+      g.post({ action: 'submit', token: ana, day: 5, act: 'd5-act5.3', title: 'Activity 5.3 · C', score: 9, max: 9, payload: {} });
+      g.post({ action: 'grade', token: coach, email: 'ana@example.com', act: 'd5-act5.3', verdict: 'C', feedback: 'Good.' });
+      g.post({ action: 'redo', token: coach, email: 'ana@example.com', act: 'd5-act5.4', note: 'Start it.' });
+      const before = g.ss.getSheetByName('Submissions').rows[3].slice(10, 13); // 5.3, already C: left as it was
+
+      const r = g.post({ action: 'gradeDay', token: coach, email: 'Ana@example.com', day: 5, acts });
+      expect(r).toMatchObject({ ok: true, marked: 3 });
+      const mine = g.post({ action: 'mine', token: ana }).subs;
+      expect(Object.keys(mine.latest).sort()).toEqual(['d5-act5.1', 'd5-act5.2', 'd5-act5.3', 'd5-act5.4']);
+      for (const a of acts) expect(mine.latest[a.act].verdict).toBe('C');
+      expect(mine.latest['d5-act5.1']).toMatchObject({ attempt: 1, score: 20, max: 30, feedback: '' });
+      expect(mine.latest['d5-act5.2'].feedback).toBe('Recheck the SLA.'); // the feedback is kept
+      expect(mine.latest['d5-act5.4']).toMatchObject({ attempt: 1, score: 0, max: 0, title: 'Activity 5.4 · D', feedback: 'Marked Competent by the trainer (no submission).' });
+      expect(mine.redo).toEqual({}); // the open redo is closed
+      expect(g.ss.getSheetByName('Submissions').rows[3].slice(10, 13)).toEqual(before);
+      expect(g.post({ action: 'submission', token: coach, email: 'ana@example.com', act: 'd5-act5.4' })).toMatchObject({ ok: true, payload: null, seat: 3, name: 'Ana Reyes', day: 5 });
+      expect(g.post({ action: 'submission', token: coach, email: 'ana@example.com', act: 'd5-act5.1' }).payload).toEqual({ ws: { x: '1' } });
+      expect(r.subs.map((s: any) => [s.act, s.verdict])).toEqual(acts.map((a) => [a.act, 'C']));
+      // the activity log shows one "Graded" per activity changed
+      const ev = g.post({ action: 'trainee', token: coach, email: 'ana@example.com' }).events.filter((e: any) => e.event === 'Graded');
+      expect(ev.slice(-3).map((e: any) => e.detail)).toEqual(['d5-act5.1 attempt 1: C', 'd5-act5.2 attempt 1: C', 'd5-act5.4 attempt 1: C']);
+      // again: nothing left to change
+      expect(g.post({ action: 'gradeDay', token: coach, email: 'ana@example.com', day: 5, acts }).marked).toBe(0);
+      // trainer only; activities of another day or bad ids are refused; unknown trainee refused
+      expect(g.post({ action: 'gradeDay', token: ben, email: 'ana@example.com', day: 5, acts }).error).toMatch(/Only trainer accounts/);
+      expect(g.post({ action: 'gradeDay', token: coach, email: 'ana@example.com', day: 5, acts: [{ act: 'd6-act6.1', title: 'x' }] }).error).toBe('Unknown activity.');
+      expect(g.post({ action: 'gradeDay', token: coach, email: 'ana@example.com', day: 5, acts: [] }).error).toBe('Unknown activity.');
+      expect(g.post({ action: 'gradeDay', token: coach, email: 'nobody@example.com', day: 5, acts }).error).toBe('Unknown trainee.');
+    });
+
     it('monitoring: the board knows who is online and on what; trainee = the live work; classLog = everyone, one day or all', () => {
       const { g, ana, ben, coach } = setupClass();
       const state = { updatedAt: 7000, token: 'never-stored', missionId: 'd5-act5.1', done: { 'd5-act5.1': ['sop'] }, stepAt: { 'd5-act5.1|sop': 6500 },

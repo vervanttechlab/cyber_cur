@@ -1,5 +1,18 @@
 [
   {
+    "id": "2026-12-05-day-competent",
+    "date": "5 Dec 2026",
+    "title": "Faster grading for your trainer",
+    "items": [
+      "✅ Your trainer can now mark all of a day's activities Competent at once. They show as COMPETENT on your Day page."
+    ],
+    "trainer": [
+      "On the Trainer board, each trainee has a \"✓ Day N C\" button under their name. Click it, then click again to confirm: every activity of that day becomes Competent (C) in one step, with no dialog.",
+      "Activities the trainee has not submitted get a trainer row (score —, note \"Marked Competent by the trainer (no submission)\"). Open redo requests for that day are closed.",
+      "This needs the new Code.gs: paste it, run setup, and deploy a new version of the existing deployment."
+    ]
+  },
+  {
     "id": "2026-11-21-all-open",
     "date": "21 Nov 2026",
     "title": "Every day and activity is open",

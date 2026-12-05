@@ -109,6 +109,21 @@ test('submit an activity, the trainer grades it and returns it for redo, the tra
   await expect(coach.locator('#btn-submit')).toBeHidden();
   await coach.evaluate(() => { location.hash = '#/board/2'; });
   await expect(cell).toContainText('C');
+  // "✓ Day 2 C": every other Day 2 activity of Kim's becomes Competent in one click (it asks once more first), no dialog
+  const dayBtn = coach.locator('.bd-day[data-email="kim.submit@example.com"]');
+  await dayBtn.click();
+  await expect(dayBtn).toHaveText('Sure? Click again');
+  await dayBtn.click();
+  await expect(coach.locator('#toast')).toContainText('Kim Aquino · Day 2:');
+  await expect(coach.locator('#toast')).toContainText('marked Competent');
+  await expect(dayBtn).toHaveCount(0);
+  const row = coach.locator('tr', { has: coach.locator('a.tname', { hasText: 'Kim Aquino' }) });
+  await expect(row.locator('.daydone')).toHaveText('Day 2 ✓');
+  await expect(row.locator('.bcell .tag.good')).toHaveCount(await row.locator('.bcell').count());
+  await coach.screenshot({ path: 'e2e/shots/64-trainer-day-marked.png' });
+  await poll(kim);
+  await openDay(kim, 2);
+  await expect(kim.locator('#view .row[data-m="d2-act2.2"]')).toContainText('COMPETENT');
   const dl = coach.waitForEvent('download');
   await coach.locator('#bd-csv').click();
   expect((await dl).suggestedFilename()).toMatch(/^CTM_Grades_\d{4}-\d\d-\d\d\.csv$/);

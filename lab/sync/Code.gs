@@ -23,7 +23,8 @@
  *   teamSet {token,changes:[{email,team}]} (trainer: rearrange the teams; writes Roster column E)
  *   submit {token,day,act,title,score,max,payload} (a trainee turns in an activity; every attempt is kept) · mine {token}
  *   board {token} · submission {token,email,act,attempt?} · grade {token,email,act,verdict,feedback,attempt?} ·
- *   redo {token,email,act,note,cancel?}  (trainer accounts: the Trainer board in the lab)
+ *   gradeDay {token,email,day,acts:[{act,title}]} (every activity of a day marked C at once) · redo {token,email,act,note,cancel?}
+ *   (trainer accounts: the Trainer board in the lab)
  *   trainee {token,email} (one trainee's live work and activity log) · classLog {token,day?} (everyone's dated activity log, for the export)
  * The seat comes from the Roster tab (or is assigned automatically); a seat sent by the client is ignored.
  */
@@ -84,7 +85,7 @@ function doPost(e) {
     const ss = ss_();
     const handlers = { info: info_, requestCode: requestCode_, verify: verify_, load: load_, save: save_, status: status_, report: report_,
       room: room_, typing: typing_, chatSend: chatSend_, chatHide: chatHide_, share: share_, shared: shared_, teamSet: teamSet_,
-      submit: submit_, mine: mine_, board: board_, submission: submission_, grade: grade_, redo: redo_,
+      submit: submit_, mine: mine_, board: board_, submission: submission_, grade: grade_, gradeDay: gradeDay_, redo: redo_,
       trainee: trainee_, classLog: classLog_ };
     const h = handlers[req.action];
     if (!h) throw new Error('Unknown action.');
@@ -287,12 +288,7 @@ function submit_(ss, req) {
   const text = JSON.stringify(req.payload || {});
   if (text.length > MAX_PAYLOAD) throw new Error('Your submission is too large. Remove some pinned evidence and try again.');
   const score = Math.max(0, Number(req.score) || 0), max = Math.max(0, Number(req.max) || 0);
-  const r = rosterEntry_(ss, who.email);
-  let name = r && r.name, seat = r && r.seat;
-  if (!name || !seat) {
-    const pr = sheet_(ss, SHEETS.PROGRESS), row = findRow_(pr, who.email);
-    if (row) { const v = pr.getRange(row, 1, 1, 3).getValues()[0]; name = name || String(v[1]); seat = seat || Number(v[2]); }
-  }
+  const ns = nameSeat_(ss, who.email), name = ns.name, seat = ns.seat;
   const prev = subsRows_(ss).filter(function (x) { return x.email === who.email && x.act === act; }).length;
   const late = !who.trainer && s.openDays.indexOf(day) < 0;
   const sh = sheet_(ss, SHEETS.SUBS);
@@ -309,6 +305,17 @@ function submit_(ss, req) {
   forgetSubs_(who.email);
   log_(ss, who.email, 'Submitted', act + ' attempt ' + (prev + 1) + ': ' + score + ' / ' + max + (late ? ' (late)' : ''));
   return { attempt: prev + 1, ts: now.getTime(), late: late, subs: mySubs_(ss, who.email) };
+}
+
+/** A trainee's name and seat: the Roster first, else the Progress tab. known = listed in either. */
+function nameSeat_(ss, email) {
+  const r = rosterEntry_(ss, email);
+  let name = r && r.name, seat = r && r.seat, known = !!r;
+  if (!name || !seat) {
+    const pr = sheet_(ss, SHEETS.PROGRESS), row = findRow_(pr, email);
+    if (row) { known = true; const v = pr.getRange(row, 1, 1, 3).getValues()[0]; name = name || String(v[1]); seat = seat || Number(v[2]); }
+  }
+  return { name: name, seat: seat, known: known };
 }
 
 function trainerOnly_(ss, req) {
@@ -446,6 +453,41 @@ function grade_(ss, req) {
   forgetSubs_(email);
   log_(ss, who.email, 'Graded', email + ' ' + act + ' attempt ' + pick.attempt + ': ' + (verdict || '-'));
   return { attempt: pick.attempt, verdict: verdict, feedback: fb };
+}
+
+/**
+ * Trainer: mark every activity of one day Competent for one trainee, in one call (the board's "✓ Day N" button).
+ * acts = [{act, title}] of that day (the lab knows them). The latest attempt of each becomes C (its feedback is kept);
+ * an activity with no submission gets a trainer row (attempt 1, score 0/0, no work). Open redo requests are closed.
+ */
+function gradeDay_(ss, req) {
+  const who = trainerOnly_(ss, req);
+  const email = String(req.email || '').trim().toLowerCase(), day = Number(req.day) || 0;
+  const acts = Array.isArray(req.acts) ? req.acts : [];
+  if (!acts.length || acts.some(function (a) { return !a || !ACT_ID.test(String(a.act)) || String(a.act).indexOf('d' + day + '-') !== 0; })) throw new Error('Unknown activity.');
+  const ns = nameSeat_(ss, email);
+  const rows = subsRows_(ss).filter(function (x) { return x.email === email; });
+  if (!ns.known && !rows.length) throw new Error('Unknown trainee.');
+  const last = latest_(rows), sh = sheet_(ss, SHEETS.SUBS), now = new Date(), add = [];
+  let marked = 0;
+  acts.forEach(function (a) {
+    const act = String(a.act), x = last[email + '|' + act];
+    if (x && x.verdict === 'C') return;
+    if (x) sh.getRange(x.row, 11, 1, 3).setValues([[ 'C', x.feedback ? txt_(x.feedback) : '', now ]]);
+    else add.push([now, email, txt_(ns.name || email), ns.seat || '', day, txt_(act), txt_(String(a.title || act).slice(0, 120)), 1, 0, 0,
+      'C', txt_('Marked Competent by the trainer (no submission).'), now, '']);
+    marked++;
+    log_(ss, who.email, 'Graded', email + ' ' + act + ' attempt ' + (x ? x.attempt : 1) + ': C');
+  });
+  if (add.length) sh.getRange(sh.getLastRow() + 1, 1, add.length, SUBS_LIGHT).setValues(add);
+  const ids = acts.map(function (a) { return String(a.act); });
+  const rd = sheet_(ss, SHEETS.REDO);
+  if (rd.getLastRow() > 1) rd.getRange(2, 1, rd.getLastRow() - 1, 6).getValues().forEach(function (x, i) {
+    if (String(x[1]).trim().toLowerCase() === email && ids.indexOf(String(x[3])) >= 0 && String(x[5]).toUpperCase() === 'OPEN') rd.getRange(i + 2, 6, 1, 2).setValues([['CANCELLED', now]]);
+  });
+  forgetSubs_(email);
+  const fresh = latest_(subsRows_(ss).filter(function (x) { return x.email === email && ids.indexOf(x.act) >= 0; }));
+  return { marked: marked, subs: ids.filter(function (id) { return fresh[email + '|' + id]; }).map(function (id) { return Object.assign({ email: email }, pub_(fresh[email + '|' + id])); }) };
 }
 
 /** Return an activity to a trainee for redo (with a note), or cancel the open request. */

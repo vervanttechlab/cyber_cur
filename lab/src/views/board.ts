@@ -60,7 +60,18 @@ function cell(d: BoardData, t: ReportTrainee, m: Mission): string {
   }
   const tag = redo ? '<span class="tag warn">REDO</span>' : s.verdict === 'C' ? '<span class="tag good">C</span>' : s.verdict === 'NYC' ? '<span class="tag bad">NYC</span>' : '<span class="tag info">NEW</span>';
   return `<td class="bc"><button class="bcell" data-email="${esc(t.email)}" data-act="${m.id}" title="${esc(`${t.name || t.email} · ${m.title} · attempt ${s.attempts} · ${when(s.ts)}`)}">
-    <span class="mono">${s.score}/${s.max}</span>${tag}${s.attempts > 1 ? `<span class="small muted">×${s.attempts}</span>` : ''}${s.late ? '<span class="tag">LATE</span>' : ''}${cp}</button></td>`;
+    <span class="mono">${s.max ? `${s.score}/${s.max}` : "—"}</span>${tag}${s.attempts > 1 ? `<span class="small muted">×${s.attempts}</span>` : ''}${s.late ? '<span class="tag">LATE</span>' : ''}${cp}</button></td>`;
+}
+
+/** Activities of the day this trainee does not have a C on yet (latest attempt). */
+export const notC = (d: BoardData, email: string, acts: Mission[]) => acts.filter((m) => d.subs.find((s) => s.email === email && s.act === m.id)?.verdict !== 'C');
+/** "✓ Day 5": every activity of the day Competent in one click (asks once more first); "Day 5 ✓" once they all are. */
+function dayBtn(d: BoardData, t: ReportTrainee, acts: Mission[], day: number): string {
+  if (!acts.length) return '';
+  const left = notC(d, t.email, acts).length;
+  return left
+    ? `<button class="btn small bd-day" data-email="${esc(t.email)}" title="${esc(`Mark all ${acts.length} Day ${day} activities Competent for ${t.name || t.email} (${left} not C yet)`)}">✓ Day ${day} C</button>`
+    : `<span class="tag good daydone" title="Every Day ${day} activity is Competent">Day ${day} ✓</span>`;
 }
 
 export function boardHtml(d: BoardData, packs: ScenarioPack[], day: number): string {
@@ -73,11 +84,12 @@ export function boardHtml(d: BoardData, packs: ScenarioPack[], day: number): str
     const p = d.presence?.[t.email], last = lastActive(d, t);
     const state = isOnline(p) ? `<span class="dot on"></span>Online · ${esc(p!.mission || 'in the lab')}` : !t.signedIn ? 'never signed in' : last ? `Active ${esc(ago(last, d.generated))}` : '';
     return `<tr><td class="tcell"><a class="tname" href="${traineeHref(t.email)}" title="Open ${esc(t.name || t.email)}: live work and activity log"><b>${esc(t.name || t.email)}</b></a>
-      <div class="small muted">Seat ${String(t.seat || 0).padStart(2, '0')}${t.team ? ` · ${esc(t.team)}` : ''}</div><div class="small tstate">${state}</div></td>${acts.map((m) => cell(d, t, m)).join('')}</tr>`;
+      <div class="small muted">Seat ${String(t.seat || 0).padStart(2, '0')}${t.team ? ` · ${esc(t.team)}` : ''}</div><div class="small tstate">${state}</div>${dayBtn(d, t, acts, day)}</td>${acts.map((m) => cell(d, t, m)).join('')}</tr>`;
   }).join('');
   const online = d.trainees.filter((t) => isOnline(d.presence?.[t.email])).length;
   return `<div class="pagehead"><div class="kicker">Trainer board · updated ${esc(when(d.generated))}</div><h2>Submissions</h2>
       <div class="meta">Click a score to open the work: answers re-checked on the trainee's seat, evidence, commands. Give a verdict and feedback, or return it for redo.
+        "✓ Day N C" marks all of a trainee's activities for the day Competent at once.
         Click a name, or a cell with steps, to watch a trainee's live work and activity log. The board updates every minute.</div></div>
     <div class="boardbar"><label class="small muted">Day <select id="bd-day">${packs.filter((x) => x.day > 0).map((x) => `<option value="${x.day}" ${x.day === day ? 'selected' : ''}>Day ${x.day} · ${esc(dayTitle(x))}${d.openDays.includes(x.day) ? ' (open today)' : ''}</option>`).join('')}</select></label>
       <span class="grow"></span>
