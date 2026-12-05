@@ -165,7 +165,7 @@ function setSyncChip(s: SyncStatus) {
 const multiBatch = () => BATCHES.length > 1;
 const batchLabel = () => (multiBatch() || !BATCHES.some((b) => b.id === BATCH.id) ? BATCH.name : '');
 const batchOptions = () => BATCHES.map((b) => `<option value="${esc(b.id)}" ${b.id === BATCH.id ? 'selected' : ''}>${esc(b.name)}</option>`).join('');
-const batchPicker = () => (multiBatch() ? `<label>Your batch<select id="batch-sel">${batchOptions()}</select></label>` : '');
+const batchPicker = () => (multiBatch() ? `<label>Your batch (class)<select id="batch-sel">${batchOptions()}</select><span class="fine">Choose your class. The lab switches to that batch's sign-in.</span></label>` : '');
 function signIn(prev?: LabState | null) {
   if (syncEnabled()) return signInOnline(prev);
   signInLocal(prev);
