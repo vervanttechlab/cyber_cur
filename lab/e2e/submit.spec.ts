@@ -164,7 +164,10 @@ test('submit an activity, the trainer grades it and returns it for redo, the tra
   await c22.click();
   await expect(det).toContainText('Manual submission · Verified.');
   await expect(det).toContainText('Sent outside the lab (Messenger)');
-  await expect(det).toContainText('No lab work was saved for this activity.');
+  await expect(det).toContainText('No lab work was saved for this activity');
+  await expect(det).toContainText('answer key for seat 15, verified by the trainer against the Messenger submission');
+  await expect(det.locator('.dsum')).toContainText('10 / 10');            // Activity 2.2: the key scores full marks on seat 15
+  await coach.screenshot({ path: 'e2e/shots/69-manual-record.png' });
   await expect(det.locator('#dt-fb')).toHaveValue('Manual submission · Verified (Messenger)');
   await det.locator('#dt-close').click();
   // Top trainees: the verified activities count in full, flagged

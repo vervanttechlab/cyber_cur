@@ -63,7 +63,17 @@ describe('Manual submission · Verified', () => {
     const real = { ...base, history: [h(true, null)], payload: { manual: true, by: 'coach@example.com', note: 'Messenger' } } as unknown as Detail;
     const html = detailHtml(real, A1, null, 0);
     expect(html).toContain('✉ Manual submission · Verified.');
-    expect(html).toContain('No lab work was saved for this activity.');
+    expect(html).toContain('No lab work was saved for this activity');
+    // with the seat's answer key: shown under its own label, every step verified
+    const key = { 'r.Q-5001.ack': 'x' };
+    const k = detailHtml(real, A1, { auto: 30, max: 30, verdicts: {} }, 0, key);
+    expect(k).toContain('Worksheet answers · answer key for seat 7, verified by the trainer against the Messenger submission');
+    expect(k).toContain('Steps · verified in the Messenger submission');
+    expect(k).toContain(`${A1.steps.length} / ${A1.steps.length}`);
+    expect(k).toContain('30 / 30');
+    expect(k).not.toContain('○');                                            // no step left open
+    // a lab submission never shows a key, even if one is passed
+    expect(detailHtml(spoof, A1, null, 0, key)).not.toContain('answer key for seat');
     expect(html).not.toContain('could not be read');
   });
 });

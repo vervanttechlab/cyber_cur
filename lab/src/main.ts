@@ -37,6 +37,7 @@ import { monitorHtml, pickMission, type TraineeDetail, type MonitorView } from '
 import { activityLogCsv, accomplishmentsCsv, FILTERS, type ClassLog, type LogTrainee } from './ui/activity';
 import { topHtml } from './ui/top';
 import { turnInRows, turnInHtml, asLabState } from './ui/turnin';
+import { solve } from './missions/solve';
 
 const PACKS: ScenarioPack[] = [DAY2, DAY3, DAY4, DAY5, DAY6, DAY7, DAY8, DAY9, WORKSPACE];
 const ALL = PACKS.flatMap((p) => p.missions);
@@ -966,12 +967,15 @@ async function markDay(b: HTMLButtonElement, email: string, day: number) {
 
 /** Grade answers with the trainee's own seat hosts (rebuilt from the seat number, kept for the session). */
 const seatCache = new Map<number, ReturnType<typeof seatHosts>>();
-function recheckOn(seatNo: number, m: Mission, values: Record<string, string>) {
-  if (!m.worksheet) return null;
+function seatCtx(seatNo: number) {
   const n = seatNo || 1;
   if (!seatCache.has(n)) seatCache.set(n, seatHosts(n));
   const seat = seatCache.get(n)!;
-  return autoScore(m.worksheet, values, { facts: seat.facts, hosts: { 'demo-win': demoWindows(), 'demo-linux': demoLinux(), 'seat-win': seat.win, 'seat-linux': seat.linux } as Record<HostId, Host> });
+  return { facts: seat.facts, hosts: { 'demo-win': demoWindows(), 'demo-linux': demoLinux(), 'seat-win': seat.win, 'seat-linux': seat.linux } as Record<HostId, Host> };
+}
+function recheckOn(seatNo: number, m: Mission, values: Record<string, string>) {
+  if (!m.worksheet) return null;
+  return autoScore(m.worksheet, values, seatCtx(seatNo));
 }
 
 // ------------------------------------------------------------------ trainee page: live work and activity log (trainer)
@@ -1075,9 +1079,13 @@ async function openDetail(email: string, act: string, attempt?: number) {
   try { x = await api<Detail>('submission', { token: st.token, email, act, attempt }); }
   catch (e) { dlg.innerHTML = `<div class="dbody"><p class="err">${esc((e as Error).message)}</p><button class="btn" id="dt-close">Close</button></div>`; $('dt-close').onclick = () => dlg.close(); return; }
   const m = ALL.find((y) => y.id === act);
-  const recheck = m?.worksheet && x.payload?.ws ? recheckOn(x.seat, m, x.payload.ws) : null; // a manual record without lab work has no answers
+  // a Manual submission · Verified (server MANUAL flag): show the seat's answer key it was checked against, labelled as such
+  const cur = x.history.find((h) => h.attempt === x.attempt);
+  const key = cur?.manual && m?.worksheet ? solve(m, seatCtx(x.seat)) : null;
+  const vals = key ?? x.payload?.ws;
+  const recheck = m?.worksheet && vals ? recheckOn(x.seat, m, vals) : null;
   const others = () => waiting(board ?? { subs: [] } as unknown as BoardData).filter((s) => !(s.email === email && s.act === act));
-  dlg.innerHTML = detailHtml(x, m, recheck, others().length);
+  dlg.innerHTML = detailHtml(x, m, recheck, others().length, key);
   $('dt-close').onclick = () => dlg.close();
   dlg.querySelectorAll<HTMLButtonElement>('[data-attempt]').forEach((b) => b.onclick = () => openDetail(email, act, Number(b.dataset.attempt)));
   let verdict = x.history.find((h) => h.attempt === x.attempt)!.verdict as string;

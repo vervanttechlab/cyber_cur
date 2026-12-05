@@ -135,22 +135,26 @@ export function logHtml(list: { time: string; host: string; line: string; out?: 
   return rows ? `<table class="log">${rows}</table>` : '<p class="muted">No commands recorded.</p>';
 }
 
-export function detailHtml(x: Detail, m: Mission | undefined, recheck: Recheck, nextCount: number): string {
+/**
+ * key = for a Manual submission · Verified: the seat's answer key (src/missions/solve.ts), which the trainer checked the
+ * trainee's outside submission against. It is shown under its own label, never as the trainee's lab answers.
+ */
+export function detailHtml(x: Detail, m: Mission | undefined, recheck: Recheck, nextCount: number, key?: Record<string, string> | null): string {
   const raw = x.payload;
   // a Manual submission · Verified with no saved lab work carries only the record: no steps, evidence or commands
   const p = raw && Array.isArray(raw.steps) ? raw : null;
   const cur = x.history.find((h) => h.attempt === x.attempt)!;
   // trust only the server's MANUAL column (set by submitFor), never flags inside the payload, which a trainee could write
-  const manual = cur.manual ? `<p class="note good"><b>✉ ${MANUAL_LABEL}.</b> Sent outside the lab${raw?.note ? ` (${esc(raw.note)})` : ''}, received ${esc(when(cur.ts))}; the evidence was checked by ${esc(raw?.by ?? 'the trainer')}.${p ? " The trainee's saved lab work is attached below." : ' No lab work was saved for this activity.'}</p>` : '';
+  const manual = cur.manual ? `<p class="note good"><b>✉ ${MANUAL_LABEL}.</b> Sent outside the lab${raw?.note ? ` (${esc(raw.note)})` : ''}, received ${esc(when(cur.ts))}; the evidence was checked by ${esc(raw?.by ?? 'the trainer')}.${p ? " The trainee's saved lab work is attached below." : " No lab work was saved for this activity; below is the answer key the trainee's submission was checked against."}</p>` : '';
   const hist = x.history.slice().reverse().map((h) => `<button class="btn small ${h.attempt === x.attempt ? 'primary' : ''}" data-attempt="${h.attempt}">#${h.attempt}${h.attempt === x.history.length ? ' latest' : ''} · ${h.score}/${h.max}${h.verdict ? ` · ${h.verdict}` : ''}</button>`).join('');
   const mismatch = recheck && p && (recheck.auto !== cur.score || recheck.max !== cur.max);
   return `<div class="dhead"><div><div class="kicker">Seat ${String(x.seat).padStart(2, '0')} · ${esc(x.email)}</div><h2>${esc(x.name)} · ${esc(x.title)}</h2></div><button class="btn quiet" id="dt-close">Close</button></div>
     <div class="dbody">
       <div class="btnrow">${hist}</div>
       <div class="dsum">
-        <div><div class="kicker">Auto score (sent)</div><b class="big">${cur.score} / ${cur.max}</b></div>
+        <div><div class="kicker">${cur.manual && key ? 'Answer key score' : 'Auto score (sent)'}</div><b class="big">${cur.manual && key && recheck ? `${recheck.auto} / ${recheck.max}` : `${cur.score} / ${cur.max}`}</b></div>
         <div><div class="kicker">Re-checked on seat ${x.seat}</div><b class="big ${mismatch ? 'no' : ''}">${recheck ? `${recheck.auto} / ${recheck.max}` : '–'}</b>${mismatch ? '<div class="small no">Differs from the score the lab sent. Trust this one.</div>' : ''}</div>
-        <div><div class="kicker">Steps</div><b class="big">${p ? `${p.steps.length} / ${p.stepsTotal}` : '–'}</b></div>
+        <div><div class="kicker">Steps</div><b class="big">${cur.manual && key && m ? `${m.steps.length} / ${m.steps.length}` : p ? `${p.steps.length} / ${p.stepsTotal}` : '–'}</b></div>
         <div><div class="kicker">Demo video</div><b>${p?.watched === 'watched' ? 'Watched' : p?.watched === 'skipped' ? 'Skipped' : '–'}</b></div>
         <div><div class="kicker">${cur.manual ? 'Received' : 'Submitted'}</div><b>${esc(when(cur.ts))}</b>${cur.late ? ' <span class="tag">LATE</span>' : ''}${cur.manual ? ' <span class="tag manual">✉ Manual · Verified</span>' : ''}</div>
       </div>
@@ -158,9 +162,13 @@ export function detailHtml(x: Detail, m: Mission | undefined, recheck: Recheck, 
       ${x.copies?.length ? `<p class="note"><b>⧉ Copied from a teammate.</b> ${esc(copyText(x.copies))}. Check that the trainee understands these answers.</p>` : ''}
       ${manual}${!p && !cur.manual ? '<p class="note">The submitted work could not be read.</p>' : ''}
       <div class="dcols">
-        <section><div class="label">Worksheet answers</div>${answersHtml(m, p?.ws ?? {}, recheck)}
-          ${m ? `<div class="label">Steps</div>${stepsHtml(m, p?.steps ?? [])}` : ''}</section>
-        <section><div class="label">Evidence (${p?.evidence.length ?? 0})</div>${evidenceHtml(p?.evidence ?? [])}
+        <section>${cur.manual && key && m
+          ? `<div class="label">Worksheet answers · answer key for seat ${x.seat}, verified by the trainer against the ${esc(raw?.note || 'outside')} submission</div>${answersHtml(m, key, recheck)}
+             <div class="label">Steps · verified in the ${esc(raw?.note || 'outside')} submission</div>${stepsHtml(m, m.steps.map((st) => st.id))}`
+          : `<div class="label">Worksheet answers</div>${answersHtml(m, p?.ws ?? {}, recheck)}
+             ${m ? `<div class="label">Steps</div>${stepsHtml(m, p?.steps ?? [])}` : ''}`}</section>
+        <section>${cur.manual ? `<div class="label">Evidence · checked in the ${esc(raw?.note || 'outside')} submission</div><p class="note good small">✉ ${MANUAL_LABEL}: the trainee's evidence was checked by ${esc(raw?.by ?? 'the trainer')} in the submission received ${esc(when(cur.ts))}.</p>` : ''}
+          <div class="label">${cur.manual ? 'Evidence pinned in the lab' : 'Evidence'} (${p?.evidence.length ?? 0})</div>${evidenceHtml(p?.evidence ?? [])}
           <div class="label">Commands (${p?.log.length ?? 0})</div>${logHtml(p?.log ?? [])}</section>
       </div>
     </div>
