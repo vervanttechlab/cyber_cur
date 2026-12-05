@@ -381,6 +381,7 @@ function slimState_(x, day) {
   return { seat: x.seat, missionId: x.missionId, done: x.done || {}, started: x.started || {}, finished: x.finished || {}, stepAt: x.stepAt || {},
     checked: x.checked || {}, checks: (x.checks || []).filter(function (c) { return !day || String(c.mission || '').indexOf('d' + day + '-') === 0; }),
     videos: x.videos || {}, watched: x.watched || {}, watchedAt: x.watchedAt || {}, lessonRead: x.lessonRead || {}, lessonAt: x.lessonAt || {},
+    ws: x.ws || {},   // worksheet answers: the Top trainees report re-checks them on the trainee's seat
     log: (x.log || []).filter(inDay).map(function (l) { return { at: l.at || 0, time: l.time, host: l.host, line: l.line, mission: l.mission, day: l.day }; }),
     evidence: (x.evidence || []).filter(inDay).map(function (e) { return { at: e.at || 0, time: e.time, host: e.host, cmd: e.cmd, note: e.note, mission: e.mission, day: e.day }; }) };
 }

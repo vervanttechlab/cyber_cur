@@ -4,11 +4,13 @@
     "date": "5 Dec 2026",
     "title": "Top trainees for your trainer",
     "items": [
-      "🏆 Your trainer can now see the class ranking: how far each trainee has gone in the day's activities, with their submissions and lab work."
+      "🏆 Your trainer can now see a class ranking based on your real lab work: steps done, correct answers, and the evidence you pin. Pin evidence for each activity!"
     ],
     "trainer": [
-      "New Top trainees page (🏆 Top 15 on the Trainer board, or Top trainees in the side menu). For each trainee it shows progress %, activities finished, submitted, Competent, answer checks (best score), commands, evidence, videos, time active and the latest activity, ranked best first. It fits on one screen, ready for a screenshot.",
-      "Choose a day or All days, and Top 10, 15, 20 or Everyone. It uses the activity log the lab already keeps: no Code.gs change beyond the one for the board's day button."
+      "New Top trainees page (🏆 Top 15 on the Trainer board, or Top trainees in the side menu): one screen, ready for a screenshot. Choose a day or All days, and Top 10, 15, 20 or Everyone.",
+      "Ranked by a Work score (0–100) built only from the evidence of real work. For each activity: steps done (40), correct answers re-checked on the trainee's own seat out of every answer (40), and at least one evidence pinned (20). Ties: more evidence, then more commands.",
+      "A Competent verdict or the board's ✓ Day C does not raise the rank; the verdicts are shown in their own column.",
+      "Needs the new Code.gs (the class log now carries the worksheet answers). Until it is deployed, the answers come from each trainee's latest submission."
     ]
   },
   {

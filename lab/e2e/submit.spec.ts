@@ -121,15 +121,19 @@ test('submit an activity, the trainer grades it and returns it for redo, the tra
   await expect(row.locator('.daydone')).toHaveText('Day 2 ✓');
   await expect(row.locator('.bcell .tag.good')).toHaveCount(await row.locator('.bcell').count());
   await coach.screenshot({ path: 'e2e/shots/64-trainer-day-marked.png' });
-  // Top trainees: the day's ranking in one page (Kim: every Day 2 activity Competent = 100%)
+  // Top trainees: the day's ranking in one page, by the work score
   await expect(kim.locator('#sync')).toHaveText(/Saved online \d/, { timeout: 15000 }); // Kim's commands and checks are on the server
   await coach.locator('#bd-top').click();
   await coach.waitForFunction(() => document.body.dataset.route === '#/top/2');
   const top = coach.locator('.tp-table tbody tr', { hasText: 'Kim Aquino' });
-  await expect(top).toContainText('100%');
+  // ranked on the work, not the grades: 4 C (3 from the day button) but only Activity 2.1 has work behind it
   await expect(top).toContainText('4 C');
-  await expect(top.locator('td').nth(6)).toContainText('best 2/3'); // Check my answers: 2 of the 3 answers typed were right
-  await expect(top.locator('td').nth(7)).toHaveText('1'); // ipconfig
+  await expect(top.locator('td').nth(3)).toContainText('3/47'); // the saved answers re-checked on seat 15: 3/25 + 0/10 + 0/7 + 0/5
+  await expect(top.locator('td').nth(4)).toHaveText('0');       // no evidence pinned
+  await expect(top.locator('td').nth(5)).toHaveText('1');       // ipconfig
+  const score = Number(await top.locator('td.tp-pct b').innerText());
+  expect(score).toBeGreaterThan(0);
+  expect(score).toBeLessThan(25);
   await expect(coach.locator('.tp-head h2')).toContainText('Top 15 trainees · Day 2');
   await coach.screenshot({ path: 'e2e/shots/67-top-trainees.png' });
   await coach.locator('#tp-day').selectOption('0');

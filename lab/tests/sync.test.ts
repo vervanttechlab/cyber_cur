@@ -338,6 +338,7 @@ describe('CTM Virtual Lab sync (Code.gs)', () => {
       expect(a.state.log[0].out).toBeUndefined(); // no outputs in the class log (size)
       expect(a.state.evidence[0].text).toBeUndefined();
       expect(a.state.stepAt).toEqual({ 'd5-act5.1|sop': 6500 });
+      expect(a.state.ws).toEqual({ 'ws-5.1': { a: '1' } }); // for the Top trainees work score
       expect(all.trainees[1].state).toBeNull(); // Ben never saved
       expect(all.subs).toHaveLength(1);
       const d2 = g.post({ action: 'classLog', token: coach, day: 2 });

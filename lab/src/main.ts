@@ -34,7 +34,7 @@ import { homeHtml, dayHtml, lessonHtml, filesHtml, progressHtml, dayTitle, esc, 
 import { buildPayload, autoScore, verdictLabel, when, type MySubs } from './ui/submit';
 import { boardHtml, detailHtml, gradesCsv, waiting, traineeHref, type BoardData, type Detail } from './views/board';
 import { monitorHtml, pickMission, type TraineeDetail, type MonitorView } from './views/monitor';
-import { activityLogCsv, accomplishmentsCsv, FILTERS, type ClassLog } from './ui/activity';
+import { activityLogCsv, accomplishmentsCsv, FILTERS, type ClassLog, type LogTrainee } from './ui/activity';
 import { topHtml } from './ui/top';
 
 const PACKS: ScenarioPack[] = [DAY2, DAY3, DAY4, DAY5, DAY6, DAY7, DAY8, DAY9, WORKSPACE];
@@ -1255,6 +1255,7 @@ function showReady(m: Mission, force = false) {
 let teamDraft: TeamDraft = { teams: {}, extra: [] };
 // Top trainees (trainer): one screenshot-sized ranking of a day or all days, from the class activity log
 let topData: ClassLog | null = null, topLimit = 15;
+const topMemo = new WeakMap<ClassLog, Map<string, ReturnType<typeof recheckOn>>>();
 async function renderTop(refresh = false) {
   const v = $('view');
   if (route.name !== 'top') return;
@@ -1269,7 +1270,14 @@ async function renderTop(refresh = false) {
     }
     if (route.name !== 'top' || route.day !== day) return;
   }
-  v.innerHTML = topHtml(topData, PACKS, day, topLimit);
+  // correct answers: each trainee's saved worksheet re-checked on their own seat, as the board does (empty = wrong)
+  const memo = topMemo.get(topData) ?? new Map<string, ReturnType<typeof recheckOn>>(); topMemo.set(topData, memo);   // re-check once per load
+  const answers = (t: LogTrainee, m: Mission) => {
+    const k = `${t.email}|${m.id}`;
+    if (!memo.has(k)) memo.set(k, m.worksheet?.grade && t.state ? recheckOn(t.seat, m, t.state.ws?.[m.worksheet.id] ?? {}) : null);
+    return memo.get(k)!;
+  };
+  v.innerHTML = topHtml(topData, PACKS, day, topLimit, answers);
   document.body.dataset.route = location.hash; // drawn (for the e2e tests)
   ($('tp-day') as HTMLSelectElement).onchange = (e) => go(`#/top/${(e.target as HTMLSelectElement).value}`);
   ($('tp-limit') as HTMLSelectElement).onchange = (e) => { topLimit = Number((e.target as HTMLSelectElement).value); renderTop(); };
