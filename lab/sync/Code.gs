@@ -286,7 +286,10 @@ function submit_(ss, req) {
   const act = String(req.act || ''), day = Number(req.day) || 0;
   if (!ACT_ID.test(act) || day < 1 || day > 15) throw new Error('Unknown activity.');
   const s = getSettings_(ss);
-  const text = JSON.stringify(req.payload || {});
+  // the Manual submission · Verified fields are written only by the trainer (submitFor), never by a trainee's own Submit
+  const work = Object.assign({}, req.payload || {});
+  ['manual', 'verified', 'by', 'received', 'note'].forEach(function (k) { delete work[k]; });
+  const text = JSON.stringify(work);
   if (text.length > MAX_PAYLOAD) throw new Error('Your submission is too large. Remove some pinned evidence and try again.');
   const score = Math.max(0, Number(req.score) || 0), max = Math.max(0, Number(req.max) || 0);
   const ns = nameSeat_(ss, who.email), name = ns.name, seat = ns.seat;

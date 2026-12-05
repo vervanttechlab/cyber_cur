@@ -338,6 +338,10 @@ describe('CTM Virtual Lab sync (Code.gs)', () => {
       expect(g.post({ action: 'mine', token: ana }).subs.latest['d5-act5.1'].manual).toBe(true);
       g.post({ action: 'submit', token: ana, day: 5, act: 'd5-act5.4', title: 'A 5.4', score: 1, max: 2, payload: {} });
       expect(g.post({ action: 'mine', token: ana }).subs.latest['d5-act5.4'].manual).toBe(false);
+      // a trainee cannot claim a verified manual submission through their own Submit
+      g.post({ action: 'submit', token: ben, day: 5, act: 'd5-act5.1', title: 'A 5.1', score: 1, max: 2, payload: { ws: { a: '1' }, manual: true, verified: true, by: 'coach@example.com', received: 1, note: 'x' } });
+      expect(g.post({ action: 'submission', token: coach, email: 'ben@example.com', act: 'd5-act5.1' })).toMatchObject({ payload: { ws: { a: '1' } }, history: [{ manual: false }] });
+      expect(g.post({ action: 'submission', token: coach, email: 'ben@example.com', act: 'd5-act5.1' }).payload.manual).toBeUndefined();
       // refused: not verified, trainees, other days, bad dates, empty, unknown trainee, too large
       const ok = { email: 'ana@example.com', day: 5, at: received, verified: true, items: [work('d5-act5.1', 1)] };
       expect(g.post({ action: 'submitFor', token: coach, ...ok, verified: false }).error).toMatch(/checked the evidence/);

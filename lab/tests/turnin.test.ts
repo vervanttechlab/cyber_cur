@@ -5,6 +5,7 @@ import { DAY5 } from '../src/missions/day05';
 import { seatHosts } from '../src/hosts/hosts';
 import type { HostId } from '../src/missions/types';
 import { asLabState, turnInRows, turnInHtml, localInput } from '../src/ui/turnin';
+import { detailHtml, type Detail } from '../src/views/board';
 
 const acts = DAY5.missions.filter((m) => m.kind === 'activity');
 const [A1, A2, A3] = acts;
@@ -53,5 +54,16 @@ describe('Manual submission · Verified', () => {
     expect(html).toContain('already recorded: Manual submission · Verified');
     expect(html).toContain('no lab work saved: the record only');
     expect(html).not.toContain('disabled');
+  });
+  it('the board shows the Verified banner only from the server MANUAL flag, never from the payload', () => {
+    const base = { attempt: 1, latest: true, email: 'kim@example.com', name: 'Kim', seat: 7, day: 5, act: A1.id, title: A1.title, redo: null };
+    const h = (manual: boolean, payload: unknown) => ({ attempt: 1, ts: 1, score: 0, max: 0, verdict: 'C' as const, feedback: '', gradedAt: 0, late: false, manual, payload });
+    const spoof = { ...base, history: [h(false, null)], payload: { manual: true, verified: true, by: 'coach@example.com', steps: [], evidence: [], log: [], ws: {} } } as unknown as Detail;
+    expect(detailHtml(spoof, A1, null, 0)).not.toContain('Manual submission · Verified');
+    const real = { ...base, history: [h(true, null)], payload: { manual: true, by: 'coach@example.com', note: 'Messenger' } } as unknown as Detail;
+    const html = detailHtml(real, A1, null, 0);
+    expect(html).toContain('✉ Manual submission · Verified.');
+    expect(html).toContain('No lab work was saved for this activity.');
+    expect(html).not.toContain('could not be read');
   });
 });

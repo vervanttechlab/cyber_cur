@@ -140,7 +140,8 @@ export function detailHtml(x: Detail, m: Mission | undefined, recheck: Recheck, 
   // a Manual submission · Verified with no saved lab work carries only the record: no steps, evidence or commands
   const p = raw && Array.isArray(raw.steps) ? raw : null;
   const cur = x.history.find((h) => h.attempt === x.attempt)!;
-  const manual = raw?.manual ? `<p class="note good"><b>✉ ${MANUAL_LABEL}.</b> Sent outside the lab${raw.note ? ` (${esc(raw.note)})` : ''}, received ${esc(when(Number(raw.received) || cur.ts))}; the evidence was checked by ${esc(raw.by ?? 'the trainer')}.${p ? " The trainee's saved lab work is attached below." : ' No lab work was saved for this activity.'}</p>` : '';
+  // trust only the server's MANUAL column (set by submitFor), never flags inside the payload, which a trainee could write
+  const manual = cur.manual ? `<p class="note good"><b>✉ ${MANUAL_LABEL}.</b> Sent outside the lab${raw?.note ? ` (${esc(raw.note)})` : ''}, received ${esc(when(cur.ts))}; the evidence was checked by ${esc(raw?.by ?? 'the trainer')}.${p ? " The trainee's saved lab work is attached below." : ' No lab work was saved for this activity.'}</p>` : '';
   const hist = x.history.slice().reverse().map((h) => `<button class="btn small ${h.attempt === x.attempt ? 'primary' : ''}" data-attempt="${h.attempt}">#${h.attempt}${h.attempt === x.history.length ? ' latest' : ''} · ${h.score}/${h.max}${h.verdict ? ` · ${h.verdict}` : ''}</button>`).join('');
   const mismatch = recheck && p && (recheck.auto !== cur.score || recheck.max !== cur.max);
   return `<div class="dhead"><div><div class="kicker">Seat ${String(x.seat).padStart(2, '0')} · ${esc(x.email)}</div><h2>${esc(x.name)} · ${esc(x.title)}</h2></div><button class="btn quiet" id="dt-close">Close</button></div>
@@ -155,7 +156,7 @@ export function detailHtml(x: Detail, m: Mission | undefined, recheck: Recheck, 
       </div>
       ${x.latest ? '' : '<p class="note">You are looking at an earlier attempt. Grading saves on this attempt.</p>'}
       ${x.copies?.length ? `<p class="note"><b>⧉ Copied from a teammate.</b> ${esc(copyText(x.copies))}. Check that the trainee understands these answers.</p>` : ''}
-      ${manual}${!p && !raw?.manual ? '<p class="note">The submitted work could not be read.</p>' : ''}
+      ${manual}${!p && !cur.manual ? '<p class="note">The submitted work could not be read.</p>' : ''}
       <div class="dcols">
         <section><div class="label">Worksheet answers</div>${answersHtml(m, p?.ws ?? {}, recheck)}
           ${m ? `<div class="label">Steps</div>${stepsHtml(m, p?.steps ?? [])}` : ''}</section>
