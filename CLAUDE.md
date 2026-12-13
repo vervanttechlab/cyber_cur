@@ -45,7 +45,7 @@ python -X utf8 -I docgen.py live8          # DayNN_Live_Demo_Script.docx
   - Day 8 = Element 3
   - Day 9 = Element 4
   - Day 10 = Institutional Assessment of Elements 1–4 (six guided tasks, no videos, no presentation)
-  - Days 11–15 = Capstone: Day 11 Element 5 (alert reporting), Days 12–14 CS-ICT251102, Day 15 final report and post-test.
+  - Days 11–15 = Institutional Assessment, continued (one label for trainees on Days 10–15: never "Capstone"): Day 11 Element 5 (alert reporting), Days 12–14 CS-ICT251102, Day 15 final report and post-test.
 - **Assessment missions** (`assess: true`, `lab/src/missions/day10.ts`): trainees see "N of M answers filled in", never marks or scores, and cannot share answers; trainers see the marks (`hidden()` in `main.ts`). All evidence is per seat (`src/hosts/day10seat.ts`). The assessor guide and its generator are in `lab/trainer/` (git-ignored).
 - **The official TESDA CS PDF is in `_reference/`.** Element, Performance Criteria, Range of Variables and Required Knowledge numbering must come from it and stay consistent across a day's prompt, handout and activities.
 - A built day folder holds:

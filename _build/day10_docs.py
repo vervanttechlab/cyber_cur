@@ -11,7 +11,7 @@ OUT = os.path.join(REPO, 'Day_10_Institutional_Assessment')
 TITLE = 'Institutional Assessment'
 SUB = 'One guided shift in a Security Operations Center: receive, assess, check, verify, follow up and escalate'
 UNIT = 'CS-ICT251101 Monitor and Report Cyber Threats'
-COVERAGE = 'Elements 1–4: Performance Criteria 1.1–4.3 (Days 5–9). Element 5 and unit CS-ICT251102 are assessed in the Capstone, Days 11–15'
+COVERAGE = 'Elements 1–4: Performance Criteria 1.1–4.3 (Days 5–9). Element 5 and unit CS-ICT251102 follow on Days 11–15 of the same Institutional Assessment'
 
 TASKS = [  # no, name, PC, minutes, files, goal, steps [(do, see)], submit, criteria
     ('10.1', 'Receive Alerts and Reports', '1.1–1.3', 25, 'alert_queue.csv, incident_reports.txt',
@@ -137,7 +137,7 @@ def handout():
 
     b.h1('5. Your Result')
     b.table(4, [['Competent', 'You met every Performance Criterion in all six tasks and the oral questions'], ['Not Yet Competent', 'One or more criteria need more evidence. Your trainer tells you which task to redo, and you can submit it again']], header=['Result', 'Meaning'])
-    b.p('This result covers Elements 1–4 of CS-ICT251101. Alert reporting and vulnerability scanning come next, in the Capstone on Days 11–15.')
+    b.p('This result covers Elements 1–4 of CS-ICT251101. The Institutional Assessment continues on Days 11–15 with alert reporting and vulnerability scanning.')
     b.h1('References')
     b.bullets(PRACTICE)
     b.save(os.path.join(OUT, 'Day10_Student_Handout.docx'))
@@ -162,7 +162,7 @@ def activities():
         b.table(7, [[c, '☐', '☐'] for c in crit], header=['Criteria', 'Yes', 'No'])
     b.h1('Assessment Result (Assessor Use)', new_page=True)
     b.table(7, [[f'Task {no.split(".")[1]} · {name} (PC {pc})', '☐', '☐'] for no, name, pc, *_ in TASKS] + [['Oral questions', '☐', '☐']], header=['Evidence', 'Yes', 'No'])
-    b.p('This result covers CS-ICT251101 Elements 1–4 only. Element 5 and CS-ICT251102 are assessed in the Capstone (Days 11–15).')
+    b.p('This result covers CS-ICT251101 Elements 1–4 only. The Institutional Assessment continues on Days 11–15 with Element 5 and CS-ICT251102.')
     b.h2('Feedback to the trainee')
     b.table(12, [['What went well', '\n\n'], ['What to improve or redo', '\n\n'], ['Trainee signature / Date', '\n']])
     b.h2('Assessor Sign-off')
