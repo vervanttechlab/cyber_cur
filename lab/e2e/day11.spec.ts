@@ -47,6 +47,7 @@ test('the trainer locks, activates and shares; the trainee is guided and sees no
   const post = await t.evaluate(() => navigator.clipboard.readText());
   expect(post).toContain('https://vervanttechlab.github.io/ctm-virtual-lab/?batch=b1#/day/11');
   expect(post).toContain('DAY 11–15 · INSTITUTIONAL ASSESSMENT');
+  expect(post).toContain('https://vervanttechlab.github.io/ctm-virtual-lab/posttest/?batch=b1');
   await t.locator('.ascard summary').click();
   await t.locator('#as-text').fill(post + '\nSee you at 8:00 AM.');
   await t.locator('#bd-refresh').click();
