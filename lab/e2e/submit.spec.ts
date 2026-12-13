@@ -109,6 +109,76 @@ test('submit an activity, the trainer grades it and returns it for redo, the tra
   await expect(coach.locator('#btn-submit')).toBeHidden();
   await coach.evaluate(() => { location.hash = '#/board/2'; });
   await expect(cell).toContainText('C');
+  // "✓ Day 2 C": every other Day 2 activity of Kim's becomes Competent in one click (it asks once more first), no dialog
+  const dayBtn = coach.locator('.bd-day[data-email="kim.submit@example.com"]');
+  await dayBtn.click();
+  await expect(dayBtn).toHaveText('Sure? Click again');
+  await dayBtn.click();
+  await expect(coach.locator('#toast')).toContainText('Kim Aquino · Day 2:');
+  await expect(coach.locator('#toast')).toContainText('marked Competent');
+  await expect(dayBtn).toHaveCount(0);
+  const row = coach.locator('tr', { has: coach.locator('a.tname', { hasText: 'Kim Aquino' }) });
+  await expect(row.locator('.daydone')).toHaveText('Day 2 ✓');
+  await expect(row.locator('.bcell .tag.good')).toHaveCount(await row.locator('.bcell').count());
+  await coach.screenshot({ path: 'e2e/shots/64-trainer-day-marked.png' });
+  // Top trainees: the day's ranking in one page, by the work score
+  await expect(kim.locator('#sync')).toHaveText(/Saved online \d/, { timeout: 15000 }); // Kim's commands and checks are on the server
+  await coach.locator('#bd-top').click();
+  await coach.waitForFunction(() => document.body.dataset.route === '#/top/2');
+  const top = coach.locator('.tp-table tbody tr', { hasText: 'Kim Aquino' });
+  // ranked on the work, not the grades: 4 C (3 from the day button) but only Activity 2.1 has work behind it
+  await expect(top).toContainText('4 C');
+  await expect(top.locator('td').nth(3)).toContainText('3/47'); // the saved answers re-checked on seat 15: 3/25 + 0/10 + 0/7 + 0/5
+  await expect(top.locator('td').nth(4)).toHaveText('0');       // no evidence pinned
+  await expect(top.locator('td').nth(5)).toHaveText('1');       // ipconfig
+  const score = Number(await top.locator('td.tp-pct b').innerText());
+  expect(score).toBeGreaterThan(0);
+  expect(score).toBeLessThan(25);
+  await expect(coach.locator('.tp-head h2')).toContainText('Top 15 trainees · Day 2');
+  await coach.screenshot({ path: 'e2e/shots/67-top-trainees.png' });
+  await coach.locator('#tp-day').selectOption('0');
+  await coach.waitForFunction(() => document.body.dataset.route === '#/top/0');
+  await expect(coach.locator('.tp-head h2')).toContainText('All days');
+  await coach.evaluate(() => { location.hash = '#/board/2'; });
+
+  // "✉ Manual…": Kim sent Day 2 on Messenger; the trainer checked the evidence there and records Manual submission · Verified
+  await coach.locator('.bd-turnin[data-email="kim.submit@example.com"]').click();
+  const ti = coach.locator('#board-dlg');
+  await expect(ti).toContainText('Manual submission · Verified · Kim Aquino · Day 2');
+  const r21 = ti.locator('tr', { hasText: 'Activity 2.1' }), r22 = ti.locator('tr', { hasText: 'Activity 2.2' });
+  await expect(r21).toContainText('already submitted in the lab (attempt 2, C)');
+  await expect(r21).toContainText('3/25');                                 // Kim's own answers, re-checked on seat 15
+  await expect(r21.locator('input')).not.toBeChecked();                     // already submitted: not ticked
+  await expect(r22).toContainText('marked C on the board');
+  await expect(r22).toContainText('no lab work saved: the record only');
+  await expect(r22.locator('input')).toBeChecked();
+  await expect(ti.locator('#ti-go')).toBeDisabled();                       // until the trainer confirms the check
+  await ti.locator('#ti-v').check();
+  await ti.locator('#ti-at').fill('2026-12-04T15:30');
+  await coach.screenshot({ path: 'e2e/shots/68-manual-submission.png' });
+  await ti.getByRole('button', { name: 'Record 3 activities as Manual submission · Verified' }).click();
+  await expect(ti).toBeHidden();
+  await expect(coach.locator('#toast')).toContainText('Kim Aquino · Day 2: 3 activities recorded as Manual submission · Verified, Competent');
+  const c22 = coach.locator('.bcell[data-email="kim.submit@example.com"][data-act="d2-act2.2"]');
+  await expect(c22).toContainText('✉ Manual · Verified');
+  await c22.click();
+  await expect(det).toContainText('Manual submission · Verified.');
+  await expect(det).toContainText('Sent outside the lab (Messenger)');
+  await expect(det).toContainText('No lab work was saved for this activity');
+  await expect(det).toContainText('answer key for seat 15, verified by the trainer against the Messenger submission');
+  await expect(det.locator('.dsum')).toContainText('10 / 10');            // Activity 2.2: the key scores full marks on seat 15
+  await coach.screenshot({ path: 'e2e/shots/69-manual-record.png' });
+  await expect(det.locator('#dt-fb')).toHaveValue('Manual submission · Verified (Messenger)');
+  await det.locator('#dt-close').click();
+  // Top trainees: the verified activities count in full, flagged
+  await coach.locator('#bd-top').click();
+  await coach.waitForFunction(() => document.body.dataset.route === '#/top/2');
+  await expect(top).toContainText('✉ 3 manual · verified');
+  expect(Number(await top.locator('td.tp-pct b').innerText())).toBeGreaterThan(75);
+  await coach.evaluate(() => { location.hash = '#/board/2'; });
+  await poll(kim);
+  await openDay(kim, 2);
+  await expect(kim.locator('#view .row[data-m="d2-act2.2"]')).toContainText('COMPETENT');
   const dl = coach.waitForEvent('download');
   await coach.locator('#bd-csv').click();
   expect((await dl).suggestedFilename()).toMatch(/^CTM_Grades_\d{4}-\d\d-\d\d\.csv$/);

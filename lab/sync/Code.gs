@@ -23,7 +23,9 @@
  *   teamSet {token,changes:[{email,team}]} (trainer: rearrange the teams; writes Roster column E)
  *   submit {token,day,act,title,score,max,payload} (a trainee turns in an activity; every attempt is kept) · mine {token}
  *   board {token} · submission {token,email,act,attempt?} · grade {token,email,act,verdict,feedback,attempt?} ·
- *   redo {token,email,act,note,cancel?}  (trainer accounts: the Trainer board in the lab)
+ *   gradeDay {token,email,day,acts:[{act,title}]} (every activity of a day marked C at once) · redo {token,email,act,note,cancel?}
+ *   submitFor {token,email,day,at,note,verified,competent,items:[{act,title,score,max,payload}]} (Manual submission · Verified)
+ *   (trainer accounts: the Trainer board in the lab)
  *   trainee {token,email} (one trainee's live work and activity log) · classLog {token,day?} (everyone's dated activity log, for the export)
  * The seat comes from the Roster tab (or is assigned automatically); a seat sent by the client is ignored.
  */
@@ -40,7 +42,7 @@ const SHEETS = { SETTINGS: 'Settings', ROSTER: 'Roster', PROGRESS: 'Progress', S
   SUBS: 'Submissions', REDO: 'Redo', SHARES: 'Shares', COPIES: 'Copies' };
 // Submissions: one row per attempt. Columns 1-14 are light (read for lists); the work itself (JSON) is split over columns 15+.
 const SUBS_HEAD = ['Time', 'Email', 'Name', 'Seat', 'Day', 'Activity ID', 'Activity', 'Attempt', 'Auto Score', 'Auto Max',
-  'Verdict (C / NYC)', 'Trainer Feedback', 'Graded At', 'Late (Activities closed)', 'Submitted work (JSON, split across cells)'];
+  'Verdict (C / NYC)', 'Trainer Feedback', 'Graded At', 'Late (YES) / MANUAL (manual submission, verified by the trainer)', 'Submitted work (JSON, split across cells)'];
 const SUBS_LIGHT = 14;
 const REDO_HEAD = ['Time', 'Email', 'Day', 'Activity ID', 'Trainer Note', 'Status (OPEN / DONE / CANCELLED)', 'Done At'];
 const MAX_PAYLOAD = 600000;
@@ -84,7 +86,7 @@ function doPost(e) {
     const ss = ss_();
     const handlers = { info: info_, requestCode: requestCode_, verify: verify_, load: load_, save: save_, status: status_, report: report_,
       room: room_, typing: typing_, chatSend: chatSend_, chatHide: chatHide_, share: share_, shared: shared_, teamSet: teamSet_,
-      submit: submit_, mine: mine_, board: board_, submission: submission_, grade: grade_, redo: redo_,
+      submit: submit_, mine: mine_, board: board_, submission: submission_, grade: grade_, gradeDay: gradeDay_, submitFor: submitFor_, redo: redo_,
       trainee: trainee_, classLog: classLog_ };
     const h = handlers[req.action];
     if (!h) throw new Error('Unknown action.');
@@ -236,7 +238,7 @@ function subsRows_(ss) {
   return sh.getRange(2, 1, sh.getLastRow() - 1, SUBS_LIGHT).getValues().map(function (r, i) {
     return { row: i + 2, ts: ms_(r[0]), email: String(r[1]).trim().toLowerCase(), name: String(r[2]), seat: Number(r[3]) || 0, day: Number(r[4]) || 0,
       act: String(r[5]), title: String(r[6]), attempt: Number(r[7]) || 1, score: Number(r[8]) || 0, max: Number(r[9]) || 0,
-      verdict: String(r[10] || ''), feedback: String(r[11] || ''), gradedAt: ms_(r[12]), late: String(r[13]).toUpperCase() === 'YES' };
+      verdict: String(r[10] || ''), feedback: String(r[11] || ''), gradedAt: ms_(r[12]), late: String(r[13]).toUpperCase() === 'YES', manual: String(r[13]).toUpperCase() === 'MANUAL' };
   }).filter(function (x) { return x.email; });
 }
 /** Open redo requests: { email: { act: { note, at } } }. */
@@ -258,7 +260,7 @@ function latest_(rows) {
 }
 function pub_(x) {
   return { act: x.act, day: x.day, title: x.title, attempt: x.attempt, attempts: x.attempts, ts: x.ts, score: x.score, max: x.max,
-    verdict: x.verdict, feedback: x.feedback, gradedAt: x.gradedAt, late: x.late };
+    verdict: x.verdict, feedback: x.feedback, gradedAt: x.gradedAt, late: x.late, manual: !!x.manual };
 }
 
 /** A trainee's own results (latest attempt per activity) and open redo requests. Cached: it rides on every status check. */
@@ -284,15 +286,13 @@ function submit_(ss, req) {
   const act = String(req.act || ''), day = Number(req.day) || 0;
   if (!ACT_ID.test(act) || day < 1 || day > 15) throw new Error('Unknown activity.');
   const s = getSettings_(ss);
-  const text = JSON.stringify(req.payload || {});
+  // the Manual submission · Verified fields are written only by the trainer (submitFor), never by a trainee's own Submit
+  const work = Object.assign({}, req.payload || {});
+  ['manual', 'verified', 'by', 'received', 'note'].forEach(function (k) { delete work[k]; });
+  const text = JSON.stringify(work);
   if (text.length > MAX_PAYLOAD) throw new Error('Your submission is too large. Remove some pinned evidence and try again.');
   const score = Math.max(0, Number(req.score) || 0), max = Math.max(0, Number(req.max) || 0);
-  const r = rosterEntry_(ss, who.email);
-  let name = r && r.name, seat = r && r.seat;
-  if (!name || !seat) {
-    const pr = sheet_(ss, SHEETS.PROGRESS), row = findRow_(pr, who.email);
-    if (row) { const v = pr.getRange(row, 1, 1, 3).getValues()[0]; name = name || String(v[1]); seat = seat || Number(v[2]); }
-  }
+  const ns = nameSeat_(ss, who.email), name = ns.name, seat = ns.seat;
   const prev = subsRows_(ss).filter(function (x) { return x.email === who.email && x.act === act; }).length;
   const late = !who.trainer && s.openDays.indexOf(day) < 0;
   const sh = sheet_(ss, SHEETS.SUBS);
@@ -309,6 +309,17 @@ function submit_(ss, req) {
   forgetSubs_(who.email);
   log_(ss, who.email, 'Submitted', act + ' attempt ' + (prev + 1) + ': ' + score + ' / ' + max + (late ? ' (late)' : ''));
   return { attempt: prev + 1, ts: now.getTime(), late: late, subs: mySubs_(ss, who.email) };
+}
+
+/** A trainee's name and seat: the Roster first, else the Progress tab. known = listed in either. */
+function nameSeat_(ss, email) {
+  const r = rosterEntry_(ss, email);
+  let name = r && r.name, seat = r && r.seat, known = !!r;
+  if (!name || !seat) {
+    const pr = sheet_(ss, SHEETS.PROGRESS), row = findRow_(pr, email);
+    if (row) { known = true; const v = pr.getRange(row, 1, 1, 3).getValues()[0]; name = name || String(v[1]); seat = seat || Number(v[2]); }
+  }
+  return { name: name, seat: seat, known: known };
 }
 
 function trainerOnly_(ss, req) {
@@ -374,6 +385,7 @@ function slimState_(x, day) {
   return { seat: x.seat, missionId: x.missionId, done: x.done || {}, started: x.started || {}, finished: x.finished || {}, stepAt: x.stepAt || {},
     checked: x.checked || {}, checks: (x.checks || []).filter(function (c) { return !day || String(c.mission || '').indexOf('d' + day + '-') === 0; }),
     videos: x.videos || {}, watched: x.watched || {}, watchedAt: x.watchedAt || {}, lessonRead: x.lessonRead || {}, lessonAt: x.lessonAt || {},
+    ws: x.ws || {},   // worksheet answers: the Top trainees report re-checks them on the trainee's seat
     log: (x.log || []).filter(inDay).map(function (l) { return { at: l.at || 0, time: l.time, host: l.host, line: l.line, mission: l.mission, day: l.day }; }),
     evidence: (x.evidence || []).filter(inDay).map(function (e) { return { at: e.at || 0, time: e.time, host: e.host, cmd: e.cmd, note: e.note, mission: e.mission, day: e.day }; }) };
 }
@@ -425,7 +437,7 @@ function submission_(ss, req) {
   try { payload = JSON.parse(cells.join('') || 'null'); } catch (e) { payload = null; }
   const ro = (redoOpen_(ss)[email] || {})[act] || null;
   return {
-    history: list.map(function (x) { return { attempt: x.attempt, ts: x.ts, score: x.score, max: x.max, verdict: x.verdict, feedback: x.feedback, gradedAt: x.gradedAt, late: x.late }; }),
+    history: list.map(function (x) { return { attempt: x.attempt, ts: x.ts, score: x.score, max: x.max, verdict: x.verdict, feedback: x.feedback, gradedAt: x.gradedAt, late: x.late, manual: !!x.manual }; }),
     attempt: pick.attempt, latest: pick === list[list.length - 1], email: email, name: pick.name, seat: pick.seat, day: pick.day, act: act, title: pick.title,
     payload: payload, redo: ro,
     copies: copies_(ss).filter(function (c) { return c.email === email && c.act === act; }),
@@ -446,6 +458,89 @@ function grade_(ss, req) {
   forgetSubs_(email);
   log_(ss, who.email, 'Graded', email + ' ' + act + ' attempt ' + pick.attempt + ': ' + (verdict || '-'));
   return { attempt: pick.attempt, verdict: verdict, feedback: fb };
+}
+
+/**
+ * Trainer: mark every activity of one day Competent for one trainee, in one call (the board's "✓ Day N" button).
+ * acts = [{act, title}] of that day (the lab knows them). The latest attempt of each becomes C (its feedback is kept);
+ * an activity with no submission gets a trainer row (attempt 1, score 0/0, no work). Open redo requests are closed.
+ */
+function gradeDay_(ss, req) {
+  const who = trainerOnly_(ss, req);
+  const email = String(req.email || '').trim().toLowerCase(), day = Number(req.day) || 0;
+  const acts = Array.isArray(req.acts) ? req.acts : [];
+  if (!acts.length || acts.some(function (a) { return !a || !ACT_ID.test(String(a.act)) || String(a.act).indexOf('d' + day + '-') !== 0; })) throw new Error('Unknown activity.');
+  const ns = nameSeat_(ss, email);
+  const rows = subsRows_(ss).filter(function (x) { return x.email === email; });
+  if (!ns.known && !rows.length) throw new Error('Unknown trainee.');
+  const last = latest_(rows), sh = sheet_(ss, SHEETS.SUBS), now = new Date(), add = [];
+  let marked = 0;
+  acts.forEach(function (a) {
+    const act = String(a.act), x = last[email + '|' + act];
+    if (x && x.verdict === 'C') return;
+    if (x) sh.getRange(x.row, 11, 1, 3).setValues([[ 'C', x.feedback ? txt_(x.feedback) : '', now ]]);
+    else add.push([now, email, txt_(ns.name || email), ns.seat || '', day, txt_(act), txt_(String(a.title || act).slice(0, 120)), 1, 0, 0,
+      'C', txt_('Marked Competent by the trainer (no submission).'), now, '']);
+    marked++;
+    log_(ss, who.email, 'Graded', email + ' ' + act + ' attempt ' + (x ? x.attempt : 1) + ': C');
+  });
+  if (add.length) sh.getRange(sh.getLastRow() + 1, 1, add.length, SUBS_LIGHT).setValues(add);
+  const ids = acts.map(function (a) { return String(a.act); });
+  const rd = sheet_(ss, SHEETS.REDO);
+  if (rd.getLastRow() > 1) rd.getRange(2, 1, rd.getLastRow() - 1, 6).getValues().forEach(function (x, i) {
+    if (String(x[1]).trim().toLowerCase() === email && ids.indexOf(String(x[3])) >= 0 && String(x[5]).toUpperCase() === 'OPEN') rd.getRange(i + 2, 6, 1, 2).setValues([['CANCELLED', now]]);
+  });
+  forgetSubs_(email);
+  const fresh = latest_(subsRows_(ss).filter(function (x) { return x.email === email && ids.indexOf(x.act) >= 0; }));
+  return { marked: marked, subs: ids.filter(function (id) { return fresh[email + '|' + id]; }).map(function (id) { return Object.assign({ email: email }, pub_(fresh[email + '|' + id])); }) };
+}
+
+/**
+ * Trainer: record a MANUAL SUBMISSION, VERIFIED. The trainee sent their work outside the lab (for example the exported
+ * notebook on Messenger) and the trainer checked the evidence there. items = [{act, title, score, max, payload}]: the
+ * payload carries the trainee's own saved lab work when there is some (nothing is filled in for them), else only the
+ * record. at = the date the work was received (the submission time and the time of its log entry). competent = also C.
+ * Column 14 says MANUAL; the board, the trainee and the exports show "Manual submission · Verified".
+ */
+function submitFor_(ss, req) {
+  const who = trainerOnly_(ss, req);
+  const email = String(req.email || '').trim().toLowerCase(), day = Number(req.day) || 0;
+  const items = Array.isArray(req.items) ? req.items : [];
+  if (!items.length || items.some(function (x) { return !x || !ACT_ID.test(String(x.act)) || String(x.act).indexOf('d' + day + '-') !== 0; })) throw new Error('Unknown activity.');
+  const at = Number(req.at);
+  if (!isFinite(at) || at < new Date(2025, 0, 1).getTime() || at > Date.now() + 36 * 3600000) throw new Error('Enter the date the work was received (not in the future).');
+  const ns = nameSeat_(ss, email);
+  const rows = subsRows_(ss).filter(function (x) { return x.email === email; });
+  if (!ns.known && !rows.length) throw new Error('Unknown trainee.');
+  if (!req.verified) throw new Error('Confirm that you checked the evidence in the submission.');
+  const note = String(req.note || '').slice(0, 300), verdict = req.competent ? 'C' : '';
+  const label = 'Manual submission · Verified' + (note ? ' (' + note + ')' : '');
+  const texts = items.map(function (x) {
+    const t = JSON.stringify(Object.assign({}, x.payload || {}, { manual: true, verified: true, by: who.email, received: at, note: note }));
+    if (t.length > MAX_PAYLOAD) throw new Error('The work of ' + x.act + ' is too large to store.');
+    return t;
+  });
+  const sh = sheet_(ss, SHEETS.SUBS), lg = sheet_(ss, SHEETS.LOG), when = new Date(at), now = new Date(), ids = [];
+  items.forEach(function (x, i) {
+    const act = String(x.act), attempt = rows.filter(function (r) { return r.act === act; }).length + 1;
+    const score = Math.max(0, Number(x.score) || 0), max = Math.max(0, Number(x.max) || 0);
+    const chunks = [];
+    for (let j = 0; j < texts[i].length; j += APP.CHUNK) chunks.push("'" + texts[i].slice(j, j + APP.CHUNK));
+    const values = [when, email, txt_(ns.name || email), ns.seat || '', day, txt_(act), txt_(String(x.title || act).slice(0, 120)), attempt, score, max,
+      verdict, txt_(label), verdict ? now : '', 'MANUAL'].concat(chunks);
+    sh.getRange(sh.getLastRow() + 1, 1, 1, values.length).setValues([values]);
+    // the activity log: submitted on the date received (under the trainee, as a submission is), graded now by the trainer
+    lg.appendRow([when, email, 'Submitted', act + ' attempt ' + attempt + ': ' + label + ', by ' + who.email]);
+    if (verdict) log_(ss, who.email, 'Graded', email + ' ' + act + ' attempt ' + attempt + ': C');
+    ids.push(act);
+  });
+  const rd = sheet_(ss, SHEETS.REDO);
+  if (rd.getLastRow() > 1) rd.getRange(2, 1, rd.getLastRow() - 1, 6).getValues().forEach(function (x, i) {
+    if (String(x[1]).trim().toLowerCase() === email && ids.indexOf(String(x[3])) >= 0 && String(x[5]).toUpperCase() === 'OPEN') rd.getRange(i + 2, 6, 1, 2).setValues([['DONE', now]]);
+  });
+  forgetSubs_(email);
+  const fresh = latest_(subsRows_(ss).filter(function (x) { return x.email === email && ids.indexOf(x.act) >= 0; }));
+  return { submitted: ids.length, subs: ids.map(function (id) { return Object.assign({ email: email }, pub_(fresh[email + '|' + id])); }) };
 }
 
 /** Return an activity to a trainee for redo (with a note), or cancel the open request. */
@@ -993,7 +1088,7 @@ function setup() {
   header_(ch, CHAT_HEAD.length);
   ch.setFrozenRows(1);
   const sb = sheet_(ss, SHEETS.SUBS);
-  if (sb.getLastRow() < 1) sb.getRange(1, 1, 1, SUBS_HEAD.length).setValues([SUBS_HEAD]);
+  sb.getRange(1, 1, 1, SUBS_HEAD.length).setValues([SUBS_HEAD]); // row 1 is the header (column 14 now also marks MANUAL)
   header_(sb, SUBS_HEAD.length);
   sb.setFrozenRows(1);
   const rd = sheet_(ss, SHEETS.REDO);

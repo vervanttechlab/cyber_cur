@@ -537,3 +537,31 @@ dialog::backdrop { background: rgba(14,26,46,.7); }
 .lxform .radio { display: flex; gap: 8px; align-items: flex-start; padding: 6px 0; font-size: 14px; cursor: pointer; }
 .lxform .radio input { margin-top: 3px; }
 @media (max-width: 700px) { .mlog td:nth-child(4) { display: none; } .tstate { max-width: 160px; } }
+.tcell .bd-day, .tcell .daydone { margin-top: 4px; }
+/* Top trainees: one screenshot-sized card */
+.topreport { padding: 14px 20px; display: flex; flex-direction: column; gap: 12px; }
+.tp-card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+.tp-head { display: flex; align-items: flex-end; gap: 12px; justify-content: space-between; }
+.tp-head h2 { margin: 2px 0 0; font-size: 20px; }
+.tp-table td { vertical-align: middle; padding: 5px 7px; }
+.tp-card { overflow-x: auto; }
+.tp-table th { padding: 7px 8px; }
+.tp-table .center { text-align: center; }
+.tp-rank { font-size: 16px; font-weight: 700; text-align: center; width: 34px; }
+.tp-podium td { background: var(--warn-bg); }
+.tp-pct { white-space: nowrap; min-width: 140px; }
+.tp-line { display: flex; align-items: center; gap: 4px; }
+.tp-who { white-space: nowrap; }
+.tp-table td[title]:not([title=""]) { text-decoration: none; }
+.tp-pct b { display: inline-block; width: 30px; text-align: right; font-family: var(--mono); font-size: 15px; }
+.tp-bar { display: inline-block; vertical-align: middle; width: 96px; height: 9px; border-radius: 5px; background: var(--line); overflow: hidden; margin-right: 4px; }
+.tp-bar span { display: block; height: 100%; background: var(--accent); }
+.tp-bar span.full { background: var(--good); }
+.tp-latest { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tp-foot { margin: 0; }
+.tp-table .nowrap { white-space: nowrap; }
+.tbtns { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; } .tbtns .bd-day, .tbtns .daydone { margin-top: 0; }
+.ti-fields { display: flex; flex-wrap: wrap; gap: 14px; align-items: end; margin: 8px 0 10px; } .ti-fields label { display: flex; flex-direction: column; gap: 3px; } .ti-fields label:has(input[type=checkbox]) { flex-direction: row; align-items: center; gap: 6px; }
+.ti-fields input[type=text] { width: 240px; } .ti-table td { vertical-align: middle; } .ti-table tr.muted td { color: var(--muted); }
+.tag.manual { background: var(--good-bg); color: var(--good); border-color: var(--good); }
+.ti-verify { display: flex; gap: 8px; align-items: center; margin: 10px 0 4px; padding: 8px 10px; background: var(--warn-bg); border-radius: 6px; }

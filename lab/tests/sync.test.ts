@@ -267,6 +267,93 @@ describe('CTM Virtual Lab sync (Code.gs)', () => {
       expect(g.post({ action: 'mine', token: ana }).subs.redo).toEqual({});
     });
 
+    it('gradeDay: one click marks every activity of a day Competent, submitted or not', () => {
+      const { g, ana, ben, coach } = setupClass();
+      const acts = [{ act: 'd5-act5.1', title: 'Activity 5.1 · A' }, { act: 'd5-act5.2', title: 'Activity 5.2 · B' }, { act: 'd5-act5.3', title: 'Activity 5.3 · C' }, { act: 'd5-act5.4', title: 'Activity 5.4 · D' }];
+      g.post({ action: 'submit', token: ana, day: 5, act: 'd5-act5.1', title: 'Activity 5.1 · A', score: 20, max: 30, payload: { ws: { x: '1' } } }); // not graded yet
+      g.post({ action: 'submit', token: ana, day: 5, act: 'd5-act5.2', title: 'Activity 5.2 · B', score: 5, max: 9, payload: {} });
+      g.post({ action: 'grade', token: coach, email: 'ana@example.com', act: 'd5-act5.2', verdict: 'NYC', feedback: 'Recheck the SLA.' });
+      g.post({ action: 'submit', token: ana, day: 5, act: 'd5-act5.3', title: 'Activity 5.3 · C', score: 9, max: 9, payload: {} });
+      g.post({ action: 'grade', token: coach, email: 'ana@example.com', act: 'd5-act5.3', verdict: 'C', feedback: 'Good.' });
+      g.post({ action: 'redo', token: coach, email: 'ana@example.com', act: 'd5-act5.4', note: 'Start it.' });
+      const before = g.ss.getSheetByName('Submissions').rows[3].slice(10, 13); // 5.3, already C: left as it was
+
+      const r = g.post({ action: 'gradeDay', token: coach, email: 'Ana@example.com', day: 5, acts });
+      expect(r).toMatchObject({ ok: true, marked: 3 });
+      const mine = g.post({ action: 'mine', token: ana }).subs;
+      expect(Object.keys(mine.latest).sort()).toEqual(['d5-act5.1', 'd5-act5.2', 'd5-act5.3', 'd5-act5.4']);
+      for (const a of acts) expect(mine.latest[a.act].verdict).toBe('C');
+      expect(mine.latest['d5-act5.1']).toMatchObject({ attempt: 1, score: 20, max: 30, feedback: '' });
+      expect(mine.latest['d5-act5.2'].feedback).toBe('Recheck the SLA.'); // the feedback is kept
+      expect(mine.latest['d5-act5.4']).toMatchObject({ attempt: 1, score: 0, max: 0, title: 'Activity 5.4 · D', feedback: 'Marked Competent by the trainer (no submission).' });
+      expect(mine.redo).toEqual({}); // the open redo is closed
+      expect(g.ss.getSheetByName('Submissions').rows[3].slice(10, 13)).toEqual(before);
+      expect(g.post({ action: 'submission', token: coach, email: 'ana@example.com', act: 'd5-act5.4' })).toMatchObject({ ok: true, payload: null, seat: 3, name: 'Ana Reyes', day: 5 });
+      expect(g.post({ action: 'submission', token: coach, email: 'ana@example.com', act: 'd5-act5.1' }).payload).toEqual({ ws: { x: '1' } });
+      expect(r.subs.map((s: any) => [s.act, s.verdict])).toEqual(acts.map((a) => [a.act, 'C']));
+      // the activity log shows one "Graded" per activity changed
+      const ev = g.post({ action: 'trainee', token: coach, email: 'ana@example.com' }).events.filter((e: any) => e.event === 'Graded');
+      expect(ev.slice(-3).map((e: any) => e.detail)).toEqual(['d5-act5.1 attempt 1: C', 'd5-act5.2 attempt 1: C', 'd5-act5.4 attempt 1: C']);
+      // again: nothing left to change
+      expect(g.post({ action: 'gradeDay', token: coach, email: 'ana@example.com', day: 5, acts }).marked).toBe(0);
+      // trainer only; activities of another day or bad ids are refused; unknown trainee refused
+      expect(g.post({ action: 'gradeDay', token: ben, email: 'ana@example.com', day: 5, acts }).error).toMatch(/Only trainer accounts/);
+      expect(g.post({ action: 'gradeDay', token: coach, email: 'ana@example.com', day: 5, acts: [{ act: 'd6-act6.1', title: 'x' }] }).error).toBe('Unknown activity.');
+      expect(g.post({ action: 'gradeDay', token: coach, email: 'ana@example.com', day: 5, acts: [] }).error).toBe('Unknown activity.');
+      expect(g.post({ action: 'gradeDay', token: coach, email: 'nobody@example.com', day: 5, acts }).error).toBe('Unknown trainee.');
+    });
+
+    it('submitFor: a Manual submission · Verified (work sent on Messenger, checked by the trainer), dated when received', () => {
+      const { g, ana, ben, coach } = setupClass();
+      const received = new Date(2026, 11, 4, 15, 30).getTime();
+      const work = (act: string, n: number, payload: object = { v: 1, act, ws: { q: String(n) }, evidence: [{ cmd: 'grep' }], log: [{ line: 'ls' }] }) => ({ act, title: `Activity ${act.slice(5)} · T`, score: n, max: n ? 10 : 0, payload });
+      g.post({ action: 'redo', token: coach, email: 'ana@example.com', act: 'd5-act5.2', note: 'Fix it.' });
+      g.post({ action: 'submit', token: ana, day: 5, act: 'd5-act5.2', title: 'A 5.2', score: 2, max: 10, payload: {} }); // attempt 1 already in the lab
+      g.post({ action: 'redo', token: coach, email: 'ana@example.com', act: 'd5-act5.2', note: 'Again.' });
+
+      const r = g.post({ action: 'submitFor', token: coach, email: 'ana@example.com', day: 5, at: received, note: 'Sent on Messenger', verified: true, competent: true,
+        items: [work('d5-act5.1', 9), work('d5-act5.2', 0, {})] });   // 5.2: nothing saved in the lab, the record only
+      expect(r).toMatchObject({ ok: true, submitted: 2 });
+      expect(r.subs.map((s: any) => [s.act, s.attempt, s.score, s.max, s.verdict, s.ts, s.manual])).toEqual([['d5-act5.1', 1, 9, 10, 'C', received, true], ['d5-act5.2', 2, 0, 0, 'C', received, true]]);
+      const mine = g.post({ action: 'mine', token: ana }).subs;
+      expect(mine.latest['d5-act5.1']).toMatchObject({ verdict: 'C', feedback: 'Manual submission · Verified (Sent on Messenger)', ts: received, late: false, manual: true });
+      expect(mine.redo).toEqual({}); // the open redo is answered
+      const row = g.ss.getSheetByName('Submissions').rows.find((x: any[]) => x[5] === 'd5-act5.1');
+      expect(row[13]).toBe('MANUAL');
+      expect(g.ss.getSheetByName('Submissions').rows[0][13]).toMatch(/MANUAL/);
+      const d = g.post({ action: 'submission', token: coach, email: 'ana@example.com', act: 'd5-act5.1' });
+      expect(d.payload).toMatchObject({ ws: { q: '9' }, evidence: [{ cmd: 'grep' }], manual: true, verified: true, by: 'coach@example.com', received, note: 'Sent on Messenger' });
+      expect(d.history[0].manual).toBe(true);
+      expect(g.post({ action: 'submission', token: coach, email: 'ana@example.com', act: 'd5-act5.2' }).payload).toEqual({ manual: true, verified: true, by: 'coach@example.com', received, note: 'Sent on Messenger' });
+      // the activity log: submitted on the date received, graded now by the trainer
+      const ev = g.post({ action: 'trainee', token: coach, email: 'ana@example.com' }).events;
+      const s1 = ev.find((e: any) => e.event === 'Submitted' && e.detail.startsWith('d5-act5.1'));
+      expect(s1.at).toBe(received);
+      expect(s1.detail).toBe('d5-act5.1 attempt 1: Manual submission · Verified (Sent on Messenger), by coach@example.com');
+      expect(ev.filter((e: any) => e.event === 'Graded' && e.by === 'coach@example.com').map((e: any) => e.detail)).toEqual(['d5-act5.1 attempt 1: C', 'd5-act5.2 attempt 2: C']);
+      // not marked Competent: waits on the board as NEW, still labelled
+      const r2 = g.post({ action: 'submitFor', token: coach, email: 'ben@example.com', day: 5, at: received, note: '', verified: true, competent: false, items: [work('d5-act5.3', 5)] });
+      expect(r2.subs[0]).toMatchObject({ verdict: '', feedback: 'Manual submission · Verified', gradedAt: 0, manual: true });
+      // a lab submission is not manual
+      expect(g.post({ action: 'mine', token: ana }).subs.latest['d5-act5.1'].manual).toBe(true);
+      g.post({ action: 'submit', token: ana, day: 5, act: 'd5-act5.4', title: 'A 5.4', score: 1, max: 2, payload: {} });
+      expect(g.post({ action: 'mine', token: ana }).subs.latest['d5-act5.4'].manual).toBe(false);
+      // a trainee cannot claim a verified manual submission through their own Submit
+      g.post({ action: 'submit', token: ben, day: 5, act: 'd5-act5.1', title: 'A 5.1', score: 1, max: 2, payload: { ws: { a: '1' }, manual: true, verified: true, by: 'coach@example.com', received: 1, note: 'x' } });
+      expect(g.post({ action: 'submission', token: coach, email: 'ben@example.com', act: 'd5-act5.1' })).toMatchObject({ payload: { ws: { a: '1' } }, history: [{ manual: false }] });
+      expect(g.post({ action: 'submission', token: coach, email: 'ben@example.com', act: 'd5-act5.1' }).payload.manual).toBeUndefined();
+      // refused: not verified, trainees, other days, bad dates, empty, unknown trainee, too large
+      const ok = { email: 'ana@example.com', day: 5, at: received, verified: true, items: [work('d5-act5.1', 1)] };
+      expect(g.post({ action: 'submitFor', token: coach, ...ok, verified: false }).error).toMatch(/checked the evidence/);
+      expect(g.post({ action: 'submitFor', token: ben, ...ok }).error).toMatch(/Only trainer accounts/);
+      expect(g.post({ action: 'submitFor', token: coach, ...ok, items: [work('d6-act6.1', 1)] }).error).toBe('Unknown activity.');
+      expect(g.post({ action: 'submitFor', token: coach, ...ok, items: [] }).error).toBe('Unknown activity.');
+      expect(g.post({ action: 'submitFor', token: coach, ...ok, at: Date.now() + 3 * 86400000 }).error).toMatch(/date/);
+      expect(g.post({ action: 'submitFor', token: coach, ...ok, at: 'x' }).error).toMatch(/date/);
+      expect(g.post({ action: 'submitFor', token: coach, ...ok, email: 'nobody@example.com' }).error).toBe('Unknown trainee.');
+      expect(g.post({ action: 'submitFor', token: coach, ...ok, items: [{ ...work('d5-act5.1', 1), payload: { x: 'y'.repeat(700000) } }] }).error).toMatch(/too large/);
+    });
+
     it('monitoring: the board knows who is online and on what; trainee = the live work; classLog = everyone, one day or all', () => {
       const { g, ana, ben, coach } = setupClass();
       const state = { updatedAt: 7000, token: 'never-stored', missionId: 'd5-act5.1', done: { 'd5-act5.1': ['sop'] }, stepAt: { 'd5-act5.1|sop': 6500 },
@@ -302,6 +389,7 @@ describe('CTM Virtual Lab sync (Code.gs)', () => {
       expect(a.state.log[0].out).toBeUndefined(); // no outputs in the class log (size)
       expect(a.state.evidence[0].text).toBeUndefined();
       expect(a.state.stepAt).toEqual({ 'd5-act5.1|sop': 6500 });
+      expect(a.state.ws).toEqual({ 'ws-5.1': { a: '1' } }); // for the Top trainees work score
       expect(all.trainees[1].state).toBeNull(); // Ben never saved
       expect(all.subs).toHaveLength(1);
       const d2 = g.post({ action: 'classLog', token: coach, day: 2 });

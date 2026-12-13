@@ -32,11 +32,14 @@ import { Updates } from './ui/updates';
 import { teamsHtml, teamList, changes as teamChanges, balance, type TeamDraft } from './views/teams';
 import { watchFor, dayVideos, videoTitle } from './missions/watch';
 import { homeHtml, dayHtml, lessonHtml, filesHtml, progressHtml, dayTitle, esc, code, type PageCtx, type Lesson } from './views/pages';
-import { buildPayload, autoScore, verdictLabel, when, type MySubs } from './ui/submit';
+import { buildPayload, autoScore, verdictLabel, when, MANUAL_LABEL, type MySubs } from './ui/submit';
 import { boardHtml, detailHtml, gradesCsv, waiting, traineeHref, type BoardData, type Detail } from './views/board';
 import { monitorHtml, pickMission, type TraineeDetail, type MonitorView } from './views/monitor';
 import { BATCH, BATCHES, switchBatch, key as batchKey } from './ui/batch';
-import { activityLogCsv, accomplishmentsCsv, FILTERS, type ClassLog } from './ui/activity';
+import { activityLogCsv, accomplishmentsCsv, FILTERS, type ClassLog, type LogTrainee } from './ui/activity';
+import { topHtml } from './ui/top';
+import { turnInRows, turnInHtml, asLabState } from './ui/turnin';
+import { solve } from './missions/solve';
 
 const PACKS: ScenarioPack[] = [DAY2, DAY3, DAY4, DAY5, DAY6, DAY7, DAY8, DAY9, DAY10, WORKSPACE];
 const ALL = PACKS.flatMap((p) => p.missions);
@@ -52,8 +55,9 @@ const terms = new Map<HostId, TermView>();
 let activeHost: HostId = 'demo-win';
 let nbTab: 'ws' | 'ev' | 'notes' | 'log' = 'ws';
 let grades: Record<string, Record<string, { ok: boolean; hint?: string }>> = {};
-type Route = { name: 'home' } | { name: 'day'; day: number } | { name: 'lesson'; day: number; k: number } | { name: 'files'; day: number } | { name: 'work'; id: string } | { name: 'progress' } | { name: 'board'; bday?: number } | { name: 'trainee'; email: string; act?: string } | { name: 'teams' };
+type Route = { name: 'home' } | { name: 'day'; day: number } | { name: 'lesson'; day: number; k: number } | { name: 'files'; day: number } | { name: 'work'; id: string } | { name: 'progress' } | { name: 'board'; bday?: number } | { name: 'trainee'; email: string; act?: string } | { name: 'teams' } | { name: 'top'; day: number };
 let route: Route = { name: 'home' };
+let topData: ClassLog | null = null, topLimit = 15;   // Top trainees page (renderTop)
 
 const mission = () => ALL.find((m) => m.id === st.missionId) ?? ALL[0];
 const pack = () => PACKS.find((p) => p.missions.includes(mission()))!;
@@ -299,6 +303,7 @@ function parseRoute(h: string): Route {
   if (p[0] === 'progress') return { name: 'progress' };
   if (p[0] === 'board') return { name: 'board', bday: packOf(n) ? n : undefined };
   if (p[0] === 'teams') return { name: 'teams' };
+  if (p[0] === 'top') return { name: 'top', day: packOf(n) ? n : 0 };
   if (p[0] === 'trainee' && p[1]) return { name: 'trainee', email: p[1].trim().toLowerCase(), act: ALL.some((m) => m.id === p[2]) ? p[2] : undefined };
   return isTrainer() ? { name: 'board' } : { name: 'home' };
 }
@@ -306,7 +311,7 @@ function onRoute() {
   if (!st || !hosts) return;
   const r = parseRoute(location.hash);
   const day = 'day' in r ? r.day : r.name === 'work' ? ALL.find((m) => m.id === r.id)!.day : 0;
-  if ((r.name === 'board' || r.name === 'trainee' || r.name === 'teams') && !isTrainer()) return go('#/');
+  if ((r.name === 'board' || r.name === 'trainee' || r.name === 'teams' || r.name === 'top') && !isTrainer()) return go('#/');
   if (r.name === 'board' && r.bday) boardDay = r.bday;
   if (isTrainer() && r.name === 'day' && (!board || Date.now() - board.generated > 60000)) loadBoard(); // the class results on the Day page
   if (r.name === 'work') {
@@ -316,6 +321,7 @@ function onRoute() {
     if (st.missionId !== m.id) { st.missionId = m.id; activeHost = m.hosts[0]; save(st); }
     if (!m.hosts.includes(activeHost)) activeHost = m.hosts[0];
   }
+  if (r.name === 'top' && route.name !== 'top') topData = null; // fresh each time the page is opened
   route = r;
   renderAll();
   if (r.name !== 'work') $('view').scrollTop = 0;
@@ -353,6 +359,7 @@ function renderChrome() {
   if (r.name === 'board') { crumbs.splice(0, 1, ['Trainer board', '']); back = null; }
   if (r.name === 'trainee') { crumbs.push([tdata?.email === r.email ? tdata.name || r.email : r.email, '']); back = ['Board', '#/']; }
   if (r.name === 'teams') { crumbs.push(['Teams', '']); back = ['Board', '#/']; }
+  if (r.name === 'top') { crumbs.push(['Top trainees', '']); back = ['Board', '#/']; }
   if (r.name === 'work') {
     const m = mission();
     crumbs.push([m.kind === 'workspace' ? 'Workspace' : m.title.replace(/ · .*/, '').replace(/^Practice: /, 'Practice '), '']);
@@ -365,7 +372,7 @@ function renderChrome() {
   const link = (href: string, on: boolean, inner: string, cls = '') => `<a href="${href}" class="${on ? 'on' : ''} ${cls}">${inner}</a>`;
   const tr = isTrainer();
   $('sidenav').innerHTML = (tr
-    ? link('#/', r.name === 'board' || r.name === 'trainee', '<span class="sn-n">▦</span><span class="sn-t">Trainer board</span>') + link('#/teams', r.name === 'teams', '<span class="sn-n">👥</span><span class="sn-t">Teams</span>') + link('#/report', false, '<span class="sn-n">☷</span><span class="sn-t">Class report</span>', 'sn-report')
+    ? link('#/', r.name === 'board' || r.name === 'trainee', '<span class="sn-n">▦</span><span class="sn-t">Trainer board</span>') + link('#/teams', r.name === 'teams', '<span class="sn-n">👥</span><span class="sn-t">Teams</span>') + link(`#/top/${boardDay || ''}`, r.name === 'top', '<span class="sn-n">🏆</span><span class="sn-t">Top trainees</span>') + link('#/report', false, '<span class="sn-n">☷</span><span class="sn-t">Class report</span>', 'sn-report')
     : link('#/', r.name === 'home', '<span class="sn-n">⌂</span><span class="sn-t">Home</span>')) +
     `<div class="sn-h">${tr ? 'Days · class view and preview' : 'Training days'}</div>` + DAYS.map((p) => {
       return link(`#/day/${p.day}`, curDay === p.day, `<span class="sn-n">${p.day}</span><span class="sn-t">${esc(dayTitle(p))}</span>${gateDays?.includes(p.day) ? '<span class="sn-live" title="Activities open today"></span>' : ''}`);
@@ -398,6 +405,7 @@ function renderPage() {
   else if (r.name === 'board') renderBoard();
   else if (r.name === 'trainee') renderTrainee();
   else if (r.name === 'teams') renderTeams(true);
+  else if (r.name === 'top') renderTop();
   else v.innerHTML = progressHtml(c);
 }
 
@@ -909,18 +917,93 @@ async function renderBoard(refresh = false) {
   $('bd-csv').onclick = () => download(`CTM_Grades_${new Date().toISOString().slice(0, 10)}.csv`, gradesCsv(board!, PACKS), 'text/csv;charset=utf-8');
   $('bd-report').onclick = () => openReport(boardDay);
   $('bd-log').onclick = () => openLogExport();
+  $('bd-top').onclick = () => go(`#/top/${boardDay}`);
   $('bd-next').onclick = () => { const q = waiting(board!); const n = q.find((s) => s.day === boardDay) ?? q[0]; if (n) openDetail(n.email, n.act); };
   v.querySelectorAll<HTMLButtonElement>('.bcell').forEach((b) => b.onclick = () => b.classList.contains('live') ? go(traineeHref(b.dataset.email!, b.dataset.act!)) : openDetail(b.dataset.email!, b.dataset.act!));
+  v.querySelectorAll<HTMLButtonElement>('.bd-day').forEach((b) => b.onclick = () => markDay(b, b.dataset.email!, boardDay));
+  v.querySelectorAll<HTMLButtonElement>('.bd-turnin').forEach((b) => b.onclick = () => openTurnIn(b.dataset.email!, boardDay));
+}
+
+/** "✉ Manual submission…": record work sent outside the lab (e.g. Messenger) as Manual submission · Verified, dated when received. */
+async function openTurnIn(email: string, day: number) {
+  const dlg = $<HTMLDialogElement>('board-dlg');
+  dlg.innerHTML = '<div class="dbody"><p class="muted">Loading…</p></div>';
+  if (!dlg.open) dlg.showModal();
+  let x: TraineeDetail;
+  try { x = await api<TraineeDetail>('trainee', { token: st.token, email }); }
+  catch (e) { dlg.innerHTML = `<div class="dbody"><p class="err">${esc((e as Error).message)}</p><button class="btn" id="ti-close">Close</button></div>`; $('ti-close').onclick = () => dlg.close(); return; }
+  const acts = packOf(day)!.missions.filter((m) => m.kind === 'activity');
+  const seatNo = x.seat || 1;
+  if (!seatCache.has(seatNo)) seatCache.set(seatNo, seatHosts(seatNo));
+  const seat = seatCache.get(seatNo)!;
+  const ctx = { facts: seat.facts, hosts: { 'demo-win': demoWindows(), 'demo-linux': demoLinux(), 'seat-win': seat.win, 'seat-linux': seat.linux } as Record<HostId, Host> };
+  const rows = turnInRows(asLabState(x.state as Partial<LabState> | null, seatNo), acts, x.subs.filter((s) => s.day === day), ctx);
+  dlg.innerHTML = turnInHtml(x.name || email, day, rows);
+  $('ti-close').onclick = () => dlg.close();
+  const boxes = [...dlg.querySelectorAll<HTMLInputElement>('[data-ti]')];
+  const picked = () => boxes.filter((b) => b.checked).map((b) => rows[Number(b.dataset.ti)]);
+  const verified = $<HTMLInputElement>('ti-v');
+  const count = () => { const n = picked().length; $('ti-go').textContent = `Record ${n} activit${n === 1 ? 'y' : 'ies'} as ${MANUAL_LABEL}`; ($('ti-go') as HTMLButtonElement).disabled = !n || !verified.checked; };
+  boxes.forEach((b) => b.onchange = count); verified.onchange = count; count();
+  ($('ti-form') as HTMLFormElement).onsubmit = async (e) => {
+    e.preventDefault();
+    const at = new Date(($('ti-at') as HTMLInputElement).value).getTime();
+    if (!at) return void ($('ti-err').textContent = 'Enter the date the work was received.');
+    const note = ($('ti-note') as HTMLInputElement).value.trim(), competent = ($('ti-c') as HTMLInputElement).checked;
+    // the trainee's own saved lab work when there is some; otherwise the record only (nothing is filled in)
+    const items = picked().map((r) => (r.hasWork ? { act: r.m.id, title: r.m.title, score: r.payload.auto, max: r.payload.max, payload: r.payload } : { act: r.m.id, title: r.m.title, score: 0, max: 0, payload: {} }));
+    const go = $<HTMLButtonElement>('ti-go'); go.disabled = true; go.textContent = 'Recording…';
+    let r: { submitted: number; subs: BoardData['subs'] };
+    try { r = await api('submitFor', { token: st.token, email, day, at, note, verified: verified.checked, competent, items }); }
+    catch (er) {
+      const msg = (er as Error).message;
+      $('ti-err').textContent = msg + (/Unknown action/.test(msg) ? ' Paste the new Code.gs and deploy a new version first.' : '');
+      return count();
+    }
+    if (board) {
+      for (const s of r.subs) { const i = board.subs.findIndex((y) => y.email === s.email && y.act === s.act); if (i >= 0) board.subs[i] = s; else board.subs.push(s); }
+      board.redo = board.redo.filter((y) => !(y.email === email && r.subs.some((s) => s.act === y.act)));
+    }
+    dlg.close(); renderBoard();
+    toast(`${esc(x.name || email)} · Day ${day}: ${r.submitted} activit${r.submitted === 1 ? 'y' : 'ies'} recorded as ${MANUAL_LABEL}${competent ? ', Competent' : ''}`);
+  };
+}
+
+/** "✓ Day N C" on the board: first click asks, the second marks every activity of the day Competent (one server call, no dialog). */
+async function markDay(b: HTMLButtonElement, email: string, day: number) {
+  if (!b.dataset.sure) {
+    b.dataset.sure = '1'; b.classList.add('primary'); b.textContent = 'Sure? Click again';
+    setTimeout(() => { if (b.isConnected && !b.disabled) { delete b.dataset.sure; b.classList.remove('primary'); b.textContent = `✓ Day ${day} C`; } }, 4000);
+    return;
+  }
+  const acts = packOf(day)!.missions.filter((m) => m.kind === 'activity');
+  b.disabled = true; b.textContent = 'Saving…';
+  let r: { marked: number; subs: BoardData['subs'] };
+  try { r = await api('gradeDay', { token: st.token, email, day, acts: acts.map((m) => ({ act: m.id, title: m.title })) }); }
+  catch (e) {
+    b.disabled = false; delete b.dataset.sure; b.classList.remove('primary'); b.textContent = `✓ Day ${day} C`;
+    return toast(`${esc((e as Error).message)}${/Unknown action/.test((e as Error).message) ? ' Paste the new Code.gs and deploy a new version.' : ''}`);
+  }
+  if (board) {
+    for (const s of r.subs) { const i = board.subs.findIndex((x) => x.email === s.email && x.act === s.act); if (i >= 0) board.subs[i] = s; else board.subs.push(s); }
+    board.redo = board.redo.filter((x) => !(x.email === email && acts.some((m) => m.id === x.act)));
+  }
+  const t = board?.trainees.find((x) => x.email === email);
+  renderBoard();
+  toast(`${esc(t?.name || email)} · Day ${day}: ${r.marked ? `${r.marked} activit${r.marked === 1 ? 'y' : 'ies'} marked Competent` : 'already all Competent'}`);
 }
 
 /** Grade answers with the trainee's own seat hosts (rebuilt from the seat number, kept for the session). */
 const seatCache = new Map<number, ReturnType<typeof seatHosts>>();
-function recheckOn(seatNo: number, m: Mission, values: Record<string, string>) {
-  if (!m.worksheet) return null;
+function seatCtx(seatNo: number) {
   const n = seatNo || 1;
   if (!seatCache.has(n)) seatCache.set(n, seatHosts(n));
   const seat = seatCache.get(n)!;
-  return autoScore(m.worksheet, values, { facts: seat.facts, hosts: { 'demo-win': demoWindows(), 'demo-linux': demoLinux(), 'seat-win': seat.win, 'seat-linux': seat.linux } as Record<HostId, Host> });
+  return { facts: seat.facts, hosts: { 'demo-win': demoWindows(), 'demo-linux': demoLinux(), 'seat-win': seat.win, 'seat-linux': seat.linux } as Record<HostId, Host> };
+}
+function recheckOn(seatNo: number, m: Mission, values: Record<string, string>) {
+  if (!m.worksheet) return null;
+  return autoScore(m.worksheet, values, seatCtx(seatNo));
 }
 
 // ------------------------------------------------------------------ trainee page: live work and activity log (trainer)
@@ -1024,9 +1107,13 @@ async function openDetail(email: string, act: string, attempt?: number) {
   try { x = await api<Detail>('submission', { token: st.token, email, act, attempt }); }
   catch (e) { dlg.innerHTML = `<div class="dbody"><p class="err">${esc((e as Error).message)}</p><button class="btn" id="dt-close">Close</button></div>`; $('dt-close').onclick = () => dlg.close(); return; }
   const m = ALL.find((y) => y.id === act);
-  const recheck = m?.worksheet && x.payload ? recheckOn(x.seat, m, x.payload.ws) : null;
+  // a Manual submission · Verified (server MANUAL flag): show the seat's answer key it was checked against, labelled as such
+  const cur = x.history.find((h) => h.attempt === x.attempt);
+  const key = cur?.manual && m?.worksheet ? solve(m, seatCtx(x.seat)) : null;
+  const vals = key ?? x.payload?.ws;
+  const recheck = m?.worksheet && vals ? recheckOn(x.seat, m, vals) : null;
   const others = () => waiting(board ?? { subs: [] } as unknown as BoardData).filter((s) => !(s.email === email && s.act === act));
-  dlg.innerHTML = detailHtml(x, m, recheck, others().length);
+  dlg.innerHTML = detailHtml(x, m, recheck, others().length, key);
   $('dt-close').onclick = () => dlg.close();
   dlg.querySelectorAll<HTMLButtonElement>('[data-attempt]').forEach((b) => b.onclick = () => openDetail(email, act, Number(b.dataset.attempt)));
   let verdict = x.history.find((h) => h.attempt === x.attempt)!.verdict as string;
@@ -1252,6 +1339,36 @@ function showReady(m: Mission, force = false) {
 
 // ------------------------------------------------------------------ teams page (trainer)
 let teamDraft: TeamDraft = { teams: {}, extra: [] };
+// Top trainees (trainer): one screenshot-sized ranking of a day or all days, from the class activity log
+const topMemo = new WeakMap<ClassLog, Map<string, ReturnType<typeof recheckOn>>>();
+async function renderTop(refresh = false) {
+  const v = $('view');
+  if (route.name !== 'top') return;
+  const day = route.day;
+  if (!topData || topData.day !== day || refresh) {
+    v.innerHTML = '<div class="pagehead"><div class="kicker">Trainer board</div><h2>Top trainees</h2><div class="meta">Loading the class activity…</div></div>';
+    try { topData = await api<ClassLog>('classLog', { token: st.token, day }); }
+    catch (e) {
+      const msg = (e as Error).message;
+      if (route.name === 'top') v.innerHTML = `<div class="pagehead"><h2>Top trainees</h2></div><p class="note">${esc(msg)}${/Unknown action/.test(msg) ? ' Paste the new Code.gs and deploy a new version first.' : ''}</p>`;
+      return;
+    }
+    if (route.name !== 'top' || route.day !== day) return;
+  }
+  // correct answers: each trainee's saved worksheet re-checked on their own seat, as the board does (empty = wrong)
+  const memo = topMemo.get(topData) ?? new Map<string, ReturnType<typeof recheckOn>>(); topMemo.set(topData, memo);   // re-check once per load
+  const answers = (t: LogTrainee, m: Mission) => {
+    const k = `${t.email}|${m.id}`;
+    if (!memo.has(k)) memo.set(k, m.worksheet?.grade && t.state ? recheckOn(t.seat, m, t.state.ws?.[m.worksheet.id] ?? {}) : null);
+    return memo.get(k)!;
+  };
+  v.innerHTML = topHtml(topData, PACKS, day, topLimit, answers);
+  document.body.dataset.route = location.hash; // drawn (for the e2e tests)
+  ($('tp-day') as HTMLSelectElement).onchange = (e) => go(`#/top/${(e.target as HTMLSelectElement).value}`);
+  ($('tp-limit') as HTMLSelectElement).onchange = (e) => { topLimit = Number((e.target as HTMLSelectElement).value); renderTop(); };
+  $('tp-refresh').onclick = () => renderTop(true);
+}
+
 async function renderTeams(refresh = false) {
   const v = $('view');
   if (board) drawTeams();
