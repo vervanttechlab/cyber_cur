@@ -1,5 +1,19 @@
 [
   {
+    "id": "2026-12-13-team-project",
+    "date": "13 Dec 2026",
+    "title": "Institutional Assessment as a team project",
+    "items": [
+      "👥 When your trainer makes the Institutional Assessment (Day 11–15) a team project, one member submits each task for the whole team. You can see who submitted it.",
+      "Each member must submit at least one task. The team results count for you after that."
+    ],
+    "trainer": [
+      "Trainer board: Make it a team project. One verdict goes to every member who has submitted at least one task, and Return for redo reopens the task for the team.",
+      "The Teams page shows who submitted each task, the results, and who still needs a task of their own.",
+      "It needs the new Code.gs: paste it, run setup, and deploy a new version of the existing deployment."
+    ]
+  },
+  {
     "id": "2026-12-13-posttest-status",
     "date": "13 Dec 2026",
     "title": "Post-Test status",

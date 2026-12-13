@@ -4,7 +4,7 @@ import { dayNo, dayFolder } from '../missions/day-no';
 import type { Mission, ScenarioPack } from '../missions/types';
 import type { LabState } from '../ui/store';
 import { dayVideos, videoTitle, watchFor } from '../missions/watch';
-import { verdictLabel, when, type SubResult } from '../ui/submit';
+import { verdictLabel, when, type SubResult, type TeamInfo } from '../ui/submit';
 import type { ExamState } from '../ui/assess';
 
 export interface LessonPart { h: string; html: string; videos: string[] }
@@ -21,6 +21,7 @@ export interface PageCtx {
   openToday(day: number): boolean;
   score(m: Mission): { ok: number; total: number } | null;
   exam: { state: ExamState; at?: number; url: string; batch: string };   // Day 10 Post-Test of this batch
+  team: TeamInfo | null;   // Day 11-15 as a team project (trainees); null = individual
   sub(m: Mission): SubResult | undefined;               // the latest submission (online, after the server has answered)
   redo(m: Mission): { note: string; at: number } | undefined;
   /** Trainer accounts: the class results of an activity (from the Trainer board), or null while loading. */
@@ -48,7 +49,8 @@ function actStatus(c: PageCtx, m: Mission): string {
   }
   const sub = c.sub(m), redo = c.redo(m);
   if (redo) return '<span class="tag warn">REDO</span><span>Your trainer returned it: fix it and submit again</span>';
-  if (sub) return `<span class="tag good">SUBMITTED</span>${m.assess ? '' : `<span>${sub.score}/${sub.max}</span>`}${sub.verdict ? `<span class="tag ${sub.verdict === 'C' ? 'good' : 'bad'}">${verdictLabel(sub.verdict)}</span>` : '<span class="muted">waiting for trainer</span>'}`;
+  if (sub?.by && !sub.verdict && c.team && !c.team.own) return `<span class="tag good">SUBMITTED</span><span>by ${esc(sub.byName ?? '')}</span><span class="tag warn">NEEDS YOUR OWN TASK</span>`;
+  if (sub) return `<span class="tag good">SUBMITTED</span>${sub.by ? `<span>by ${esc(sub.byName ?? '')}</span>` : ''}${m.assess ? '' : `<span>${sub.score}/${sub.max}</span>`}${sub.verdict ? `<span class="tag ${sub.verdict === 'C' ? 'good' : 'bad'}">${verdictLabel(sub.verdict)}</span>` : '<span class="muted">waiting for trainer</span>'}`;
   if (!c.activityOpen(m.day)) return '<span class="tag">CLOSED</span><span class="muted">Opens when your trainer starts it</span>';
   const sc = c.score(m);
   if (c.activityDone(m)) return `<span class="tag good">FINISHED</span>${sc ? `<span>${sc.ok}/${sc.total} correct</span>` : ''}`;
@@ -113,6 +115,14 @@ export function dayTabs(c: PageCtx, day: number, on: 'acts' | 'lesson' | 'files'
   return `<nav class="daytabs">${t('acts', `#/day/${day}`, 'Activities')}${L?.parts.length ? t('lesson', `#/lesson/${day}`, 'Lesson') : ''}${t('files', `#/files/${day}`, 'Files')}</nav>`;
 }
 
+/** Day 11-15 as a team project: the rules, and what this member still has to do. */
+function teamNote(c: PageCtx): string {
+  if (!c.team) return '';
+  if (!c.team.team) return '<p class="note" id="team-note"><b>Team project.</b> You are not in a team yet. Ask your trainer to add you to a team, then you can submit.</p>';
+  return `<p class="note ${c.team.own ? 'good' : ''}" id="team-note"><b>Team project · ${esc(c.team.team)}.</b> One member submits each task for the whole team, and the result goes to every member.
+    ${c.team.own ? 'You have submitted a task of your own, so the team results count for you.' : '<b>You must submit at least one task yourself.</b> The team results count for you after that. If your team already submitted every task, do any task on your own files and submit it.'}</p>`;
+}
+
 export function dayHtml(c: PageCtx, day: number): string {
   const p = c.packs.find((x) => x.day === day)!;
   const acts = p.missions.filter((m) => m.kind === 'activity');
@@ -148,7 +158,8 @@ export function dayHtml(c: PageCtx, day: number): string {
     ${prac.length ? `<div class="label">Practice the demos · on the demo hosts</div><div class="list">${pracRows}</div>` : ''}
     <div class="label">Activities · on your own hosts</div>
     ${closed ? `<p class="gate-note">🔒 ${esc(c.gateReason(day))}</p>` : ''}
-    ${c.trainer ? '' : `<p class="small muted" style="margin:6px auto">${assess ? 'This is your <b>Institutional Assessment</b>. Read the lesson first, then do the tasks in order, alone. In each task: do the steps, fill in the worksheet, press <b>Save and check for blanks</b>, then <b>Submit</b>. Your trainer checks your work and gives the result.' : 'An activity is finished when every step is done and you have pressed <b>Check my answers</b>. Then press <b>Submit</b> to turn it in to your trainer (you can submit again; the latest counts).'}</p>`}
+    ${c.trainer ? '' : `<p class="small muted" style="margin:6px auto">${assess ? 'This is your <b>Institutional Assessment</b>. Read the lesson first, then ' + (c.team ? 'share the seven tasks with your team' : 'do the tasks in order, alone') + '. In each task: do the steps, fill in the worksheet, press <b>Save and check for blanks</b>, then <b>Submit</b>. Your trainer checks your work and gives the result.' : 'An activity is finished when every step is done and you have pressed <b>Check my answers</b>. Then press <b>Submit</b> to turn it in to your trainer (you can submit again; the latest counts).'}</p>`}
+    ${assess ? teamNote(c) : ''}
     ${head}<div class="list">${actRows}</div>`;
 }
 
@@ -164,6 +175,7 @@ export function lessonHtml(c: PageCtx, day: number, k: number): string {
   const video = it.videos.map((v) => `<div class="vbox"><div class="vhead"><div class="vlabel">Watch it in the lab</div><div class="vtitle">${esc(videoTitle(v))}</div><div class="vsub">The demonstration for this part. Then practise it on the demo hosts (Day ${dayNo(day)} › Practice).</div></div>
       <video controls preload="none" data-video="${esc(v)}" src="videos/${esc(v)}"><track kind="captions" srclang="en" label="English" src="videos/${esc(v.replace(/\.mp4$/, '.vtt'))}" default></video></div>`).join('');
   return `${dayTabs(c, day, 'lesson')}
+    ${day === 11 && c.team ? '<p class="note info"><b>Team project.</b> For your batch, this assessment is done by teams. Where this lesson says "Work alone", follow the team rules on the Activities tab.</p>' : ''}
     <div class="pagehead"><div class="kicker">Day ${dayNo(day)} lesson</div><h2>${esc(dayTitle(p))}</h2>
       <div class="lprog"><span class="bar"><span style="width:${pct}%"></span></span><span class="small muted">${read.size} of ${parts.length} parts read</span></div></div>
     <div class="lreader"><aside><details class="tocbox" ${typeof window !== 'undefined' && window.innerWidth > 760 ? 'open' : ''}><summary>Contents <span class="small muted">Part ${k + 1} of ${parts.length}</span></summary><ol class="toc">${toc}</ol></details></aside>

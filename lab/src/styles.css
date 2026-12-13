@@ -573,3 +573,8 @@ dialog::backdrop { background: rgba(14,26,46,.7); }
 .ascard details { margin-top: 8px; }
 .ascard summary { cursor: pointer; font-size: 13px; }
 .ascard textarea { width: 100%; box-sizing: border-box; margin-top: 6px; font: inherit; font-size: 13px; line-height: 1.5; }
+
+/* Teams page: Day 11-15 as a team project */
+.tproject { margin: 0 0 18px; }
+.tp-cell { flex-wrap: wrap; max-width: 150px; text-align: left; }
+.tproject .tcell { min-width: 190px; }

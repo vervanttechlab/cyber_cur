@@ -33,7 +33,7 @@ import { Updates } from './ui/updates';
 import { teamsHtml, teamList, changes as teamChanges, balance, type TeamDraft } from './views/teams';
 import { watchFor, dayVideos, videoTitle } from './missions/watch';
 import { homeHtml, examHtml, dayHtml, lessonHtml, filesHtml, progressHtml, dayTitle, esc, code, type PageCtx, type Lesson } from './views/pages';
-import { buildPayload, autoScore, verdictLabel, when, MANUAL_LABEL, type MySubs } from './ui/submit';
+import { buildPayload, autoScore, verdictLabel, when, MANUAL_LABEL, type MySubs, teamLock, type TeamInfo } from './ui/submit';
 import { boardHtml, detailHtml, gradesCsv, waiting, traineeHref, type BoardData, type Detail } from './views/board';
 import { monitorHtml, pickMission, type TraineeDetail, type MonitorView } from './views/monitor';
 import { ASSESS_DAY, examState, isActive, postText, postTestLink, type ExamInfo } from './ui/assess';
@@ -80,6 +80,10 @@ const readAssess = (v: unknown) => { assessSheet = typeof v === 'boolean' ? v : 
 /** Day 10 as reported from the Post-Test Sheet (null = not linked). */
 let examInfo: ExamInfo | null = null;
 const readExam = (v: unknown) => { examInfo = v && typeof v === 'object' ? v as ExamInfo : null; };
+/** Day 11-15 is a team project in this batch (Settings > Assessment Team Project). */
+let teamOn = false, teamSeen = '';
+const teamInfo = (): TeamInfo | null => (teamOn && !isTrainer() ? { team: social.info()?.team ?? '', own: !!mySubs?.own } : null);
+const lockOf = (m: Mission) => (m.assess && isActivity(m) ? teamLock(teamInfo(), mySubs?.latest[m.id], mySubs?.redo[m.id]) : '');
 const examNow = () => examState(!!st.token && assessOn(), postTestLink(BATCH), st.token ? examInfo : null);
 /** Activities need a signed-in trainee on an open day. Practice and the Workspace are always open. No sync URL = no gate. */
 function activityOpen(day: number): boolean {
@@ -244,8 +248,8 @@ function codeStep(info: { name: string; email: string }, masked: string, prev?: 
     e.preventDefault();
     $('verify').setAttribute('disabled', '');
     try {
-      const r = await api<{ token: string; email: string; name: string; seat: number; trainer: boolean; state: LabState | null; updated: number; openDays?: number[]; assess?: boolean | null; exam?: unknown }>('verify', { ...info, code: (f.elements.namedItem('code') as HTMLInputElement).value });
-      gateDays = Array.isArray(r.openDays) ? r.openDays.map(Number) : null; readAssess(r.assess); readExam(r.exam);
+      const r = await api<{ token: string; email: string; name: string; seat: number; trainer: boolean; state: LabState | null; updated: number; openDays?: number[]; assess?: boolean | null; exam?: unknown; teamProject?: boolean }>('verify', { ...info, code: (f.elements.namedItem('code') as HTMLInputElement).value });
+      gateDays = Array.isArray(r.openDays) ? r.openDays.map(Number) : null; readAssess(r.assess); readExam(r.exam); teamOn = r.teamProject === true;
       const local = load();
       const useLocal = local && local.email === r.email && (local.updatedAt ?? 0) > (r.updated ?? 0);
       st = useLocal ? local! : r.state && r.state.version === 1 ? r.state : emptyState(r.name, r.seat, ALL[0].id);
@@ -364,7 +368,7 @@ window.addEventListener('hashchange', onRoute);
 function pageCtx(): PageCtx {
   return { packs: PACKS.filter((p) => p.day > 0), st, lessons: LESSONS, activityOpen, gateReason, activityDone,
     exam: { state: examNow(), at: examInfo?.at, url: postTestLink(BATCH), batch: BATCH.name },
-    openToday: (d) => (d === ASSESS_DAY ? assessOn() : !!gateDays?.includes(d)), score: (m) => (hidden(m) ? null : score(m)), sub: (m) => mySubs?.latest[m.id], redo: (m) => mySubs?.redo[m.id], trainer: isTrainer(), cls };
+    openToday: (d) => (d === ASSESS_DAY ? assessOn() : !!gateDays?.includes(d)), score: (m) => (hidden(m) ? null : score(m)), sub: (m) => mySubs?.latest[m.id], redo: (m) => mySubs?.redo[m.id], trainer: isTrainer(), cls, team: teamInfo() };
 }
 
 function renderAll() {
@@ -454,7 +458,7 @@ function renderMissions() {
     ${foldersLine(m) ? `<p class="files-line">${code(foldersLine(m))}</p>` : ''}
     ${trainerNote(m)}
     ${fin ? '<p class="note good">✓ Finished: every step done and the worksheet checked.</p>' : ''}
-    ${m.assess ? '<p class="note info"><b>Assessment.</b> Work alone. Each step tells you what you should see. Your trainer checks the answers, so the lab does not mark them right or wrong.</p>' : ''}
+    ${m.assess ? '<p class="note info"><b>Assessment.</b> ' + (teamInfo() ? 'This is a team project: one member submits this task for the team.' : 'Work alone.') + ' Each step tells you what you should see. Your trainer checks the answers, so the lab does not mark them right or wrong.</p>' : ''}
     <h3>Steps · ${(st.done[m.id] ?? []).length}/${m.steps.length} done</h3>
     <ol class="steps">${m.steps.map((s) => stepHtml(m, s.id)).join('')}</ol>
     ${isActivity(m) && m.worksheet ? '<p class="small muted">When the steps are done, fill in the worksheet in the <b>Lab Notebook</b> and press <b>' + (m.assess ? 'Save and check for blanks' : 'Check my answers') + '</b>.</p>' : ''}
@@ -636,13 +640,15 @@ function renderStatusbar() {
   const sc = score(m);
   const parts = ws ? ['Workspace · nothing here is saved to a notebook'] : [`${d}/${m.steps.length} steps`, ...(hidden(m) ? [answered(m)] : sc ? [`${sc.ok}/${sc.total} answers correct`] : []), ...(isActivity(m) && activityDone(m) ? ['Finished'] : [])];
   const sub = mySubs?.latest[m.id];
-  if (sub && isActivity(m)) parts.push(`Submitted${hidden(m) ? '' : ` ${sub.score}/${sub.max}`} (attempt ${sub.attempt})${sub.verdict ? ` · ${verdictLabel(sub.verdict)}` : ''}`);
+  if (sub && isActivity(m)) parts.push(`Submitted${sub.by ? ` by ${sub.byName}` : ''}${hidden(m) ? '' : ` ${sub.score}/${sub.max}`} (attempt ${sub.attempt})${sub.verdict ? ` · ${verdictLabel(sub.verdict)}` : ''}`);
   if (lastSync.kind !== 'off') parts.push(lastSync.text);
   $('sb-left').textContent = parts.join(' · ');
   // Submit: activities, signed in online, and the server knows submissions (an older Code.gs does not)
-  const sb = $('btn-submit');
+  const sb = $<HTMLButtonElement>('btn-submit');
   sb.hidden = !(isActivity(m) && syncEnabled() && st.token && subsOn !== false && !st.trainer); // trainers grade, they do not submit
-  sb.textContent = mySubs?.redo[m.id] ? 'Submit again (redo)' : sub ? 'Submit again' : 'Submit';
+  const lock = lockOf(m);
+  sb.disabled = !!lock; sb.title = lock;
+  sb.textContent = lock ? (sub?.by ? `Submitted by ${sub.byName}` : 'Submit') : mySubs?.redo[m.id] ? 'Submit again (redo)' : sub && !sub.by ? 'Submit again' : 'Submit';
 }
 
 // ------------------------------------------------------------------ notebook
@@ -868,6 +874,7 @@ function setSubs(x: MySubs | undefined) {
   mySubs = x;
   if (prev && !st.trainer) {
     const title = (id: string) => ALL.find((m) => m.id === id)?.title.replace(/ · .*/, '') ?? id;
+    for (const [id, s] of Object.entries(x.latest)) if (s.by && s.ts !== prev.latest[id]?.ts) toast(`👥 ${esc(s.byName ?? '')} submitted ${esc(title(id))} for your team.`);
     for (const [id, s] of Object.entries(x.latest)) if (s.gradedAt && s.gradedAt !== prev.latest[id]?.gradedAt) toast(`📝 Your trainer checked ${esc(title(id))}${s.verdict ? `: <b>${verdictLabel(s.verdict)}</b>` : ''}.${s.feedback ? ` Feedback: ${esc(s.feedback)}` : ''}`);
     for (const id of Object.keys(x.redo)) if (!prev.redo[id]) toast(`↩ Your trainer returned ${esc(title(id))} for redo: ${esc(x.redo[id].note)}`);
   }
@@ -878,6 +885,9 @@ function setSubs(x: MySubs | undefined) {
 function trainerNote(m: Mission): string {
   const redo = mySubs?.redo[m.id], sub = mySubs?.latest[m.id];
   if (redo) return `<p class="note"><b>↩ Returned by your trainer for redo.</b> ${esc(redo.note)}<br>Fix it, then press <b>Submit again</b>.</p>`;
+  const lock = lockOf(m), t = m.assess ? teamInfo() : null;
+  if (t && !t.team) return `<p class="note">${esc(lock)}</p>`;
+  if (sub?.by && !sub.verdict) return `<p class="note info"><b>✓ ${esc(sub.byName ?? '')} submitted this task for ${esc(t?.team || 'your team')}</b> (${esc(when(sub.ts))}). ${t && !t.own ? 'You still need to submit at least one task yourself. You can do this one on your own files and press <b>Submit</b>.' : 'Waiting for your trainer.'}</p>`;
   if (sub && (sub.verdict || sub.feedback)) return `<p class="note ${sub.verdict === 'C' ? 'good' : ''}"><b>${sub.verdict ? verdictLabel(sub.verdict) : 'Trainer feedback'}</b>${sub.feedback ? `: ${esc(sub.feedback)}` : ''}</p>`;
   if (sub) return `<p class="note info">✓ Submitted ${esc(when(sub.ts))} (attempt ${sub.attempt}${hidden(m) ? '' : `, ${sub.score}/${sub.max}`}). Waiting for your trainer.</p>`;
   return '';
@@ -885,7 +895,8 @@ function trainerNote(m: Mission): string {
 
 function openSubmit() {
   const m = mission();
-  if (!isActivity(m)) return;
+  if (!isActivity(m) || lockOf(m)) return;
+  const team = m.assess ? teamInfo() : null, solo = !!(team && mySubs?.latest[m.id]?.by && !mySubs.redo[m.id] && mySubs.latest[m.id].verdict !== 'NYC');
   regrade();
   const p = buildPayload(st, m, { facts, hosts });
   const dlg = $<HTMLDialogElement>('submit-dlg');
@@ -894,6 +905,7 @@ function openSubmit() {
   const redo = mySubs?.redo[m.id];
   dlg.innerHTML = `<form class="sform" method="dialog"><div class="kicker">Turn in to your trainer</div><h2>Submit ${esc(m.title.replace(/ · .*/, ''))}?</h2>
     ${redo ? `<p class="note">Your trainer asked for a redo: ${esc(redo.note)}</p>` : ''}
+    ${team ? `<p class="note info"><b>Team project · ${esc(team.team)}.</b> ${solo ? 'Your team already submitted this task. This one is <b>your own task</b>: it counts for you only.' : 'You submit this task <b>for the whole team</b>. Your teammates cannot submit it again unless your trainer returns it.'}</p>` : ''}
     <table class="ptable"><tbody>
       ${hidden(m) ? `<tr><td>Answers filled in</td><td><b>${p.max - empty} / ${p.max}</b></td></tr>` : `<tr><td>Answers the lab checked</td><td><b>${p.auto} / ${p.max}</b> correct</td></tr>`}
       <tr><td>Steps done</td><td>${p.steps.length} / ${p.stepsTotal}</td></tr>
@@ -910,7 +922,7 @@ function openSubmit() {
       const r = await api<{ attempt: number; late: boolean; subs: MySubs }>('submit', { token: st.token, day: m.day, act: m.id, title: m.title, score: p.auto, max: p.max, payload: p });
       setSubs(r.subs);
       const acts = pack().missions.filter(isActivity);
-      const next = acts.slice(acts.indexOf(m) + 1).find((x) => !mySubs?.latest[x.id]);
+      const next = acts.slice(acts.indexOf(m) + 1).find((x) => !mySubs?.latest[x.id] && !team);
       dlg.innerHTML = `<div class="sform"><div class="kicker">Activity submitted</div><h2>✓ ${esc(m.title.replace(/ · .*/, ''))} is with your trainer</h2>
         <p>Attempt ${r.attempt}${hidden(m) ? '' : ` · auto-checked score <b>${p.auto} / ${p.max}</b>`}${r.late ? ' · sent while the Activities were closed (marked late)' : ''}.</p>
         <p class="small muted">Your trainer's verdict and feedback appear here in the lab (Day page and My progress).</p>
@@ -940,7 +952,7 @@ async function loadBoard() {
 function cls(m: Mission) {
   if (!board) return null;
   const subs = board.subs.filter((s) => s.act === m.id);
-  return { submitted: subs.length, trainees: board.trainees.length, waiting: subs.filter((s) => !s.verdict).length, c: subs.filter((s) => s.verdict === 'C').length,
+  return { submitted: subs.length, trainees: board.trainees.length, waiting: subs.filter((s) => !s.verdict && !s.by).length, c: subs.filter((s) => s.verdict === 'C').length,
     nyc: subs.filter((s) => s.verdict === 'NYC').length, redo: board.redo.filter((x) => x.act === m.id).length };
 }
 async function renderBoard(refresh = false) {
@@ -955,7 +967,7 @@ async function renderBoard(refresh = false) {
   }
   if (route.name !== 'board') return;
   if (!boardDay) boardDay = board.openDays.find((d) => packOf(d)) ?? board.subs.map((s) => s.day).sort((a, b) => b - a)[0] ?? DAYS[0].day;
-  v.innerHTML = boardHtml(board, PACKS, boardDay, { batch: BATCH.name, on: assessOn(), exam: !!postTestLink(BATCH), info: examInfo, text: postText(BATCH) });
+  v.innerHTML = boardHtml(board, PACKS, boardDay, { batch: BATCH.name, on: assessOn(), exam: !!postTestLink(BATCH), info: examInfo, text: postText(BATCH, teamOn), team: teamOn });
   wireAssess();
   const kick = v.querySelector('.pagehead .kicker'); if (kick && batchLabel()) kick.textContent = `${batchLabel()} · ${kick.textContent}`;
   ($('bd-day') as HTMLSelectElement).onchange = (e) => { boardDay = Number((e.target as HTMLSelectElement).value); history.replaceState(null, '', `#/board/${boardDay}`); document.body.dataset.route = location.hash; renderBoard(); };
@@ -994,6 +1006,17 @@ function wireAssess() {
     toast('Copied. Paste it in your Messenger group chat.');
   };
   $('as-copy').onclick = copy;
+  $<HTMLButtonElement>('as-teambtn').onclick = async (e) => {
+    const t = e.currentTarget as HTMLButtonElement, on = !teamOn, label = t.textContent;
+    if (!t.dataset.sure) {
+      t.dataset.sure = '1'; t.textContent = `Sure? Click again: ${on ? 'team project' : 'individual'}`;
+      setTimeout(() => { if (t.isConnected && !t.disabled) { delete t.dataset.sure; t.textContent = label; } }, 4000);
+      return;
+    }
+    t.disabled = true; t.textContent = 'Saving…';
+    try { const r = await api<{ teamProject: boolean }>('teamProject', { token: st.token, on }); teamOn = r.teamProject; postDraft = null; await renderBoard(true); toast(`${esc(BATCH.name)}: the Institutional Assessment is now ${teamOn ? 'a TEAM PROJECT' : 'INDIVIDUAL'}. The post for your group chat is updated.`); }
+    catch (er) { const m = (er as Error).message; t.disabled = false; delete t.dataset.sure; t.textContent = label; toast(`${esc(m)}${/Unknown action/.test(m) ? ` Paste the new Code.gs in the ${esc(BATCH.name)} Sheet and deploy a new version first.` : ''}`); }
+  };
   $('as-results')?.addEventListener('click', () => openReport(10));
   const sh = $<HTMLButtonElement>('as-share');
   if (typeof navigator.share !== 'function') sh.hidden = true;
@@ -1175,6 +1198,11 @@ setInterval(() => {
   else if (route.name === 'trainee' && !$('view').querySelector('details[open]')) renderTrainee(true);
 }, 60000);
 
+/** Team project: a verdict or redo also changed the teammates' rows, so load the class again. */
+async function afterTeam() {
+  if (!board?.teamProject) return;
+  if (route.name === 'teams') await renderTeams(true); else await renderBoard(true);
+}
 /** One submission: the answers re-checked against the trainee's own seat, evidence, commands; verdict, feedback, redo. */
 async function openDetail(email: string, act: string, attempt?: number) {
   const dlg = $<HTMLDialogElement>('board-dlg');
@@ -1205,7 +1233,7 @@ async function openDetail(email: string, act: string, attempt?: number) {
     try { await api('grade', { token: st.token, email, act, attempt: x.attempt, verdict, feedback }); }
     catch (er) { return err((er as Error).message); }
     local((s) => { s.verdict = verdict as '' | 'C' | 'NYC'; s.feedback = feedback; s.gradedAt = Date.now(); });
-    renderBoard();
+    renderBoard(); void afterTeam();
     const n = others()[0];
     if (goNext && n) { boardDay = n.day; renderBoard(); openDetail(n.email, n.act); }
     else { dlg.close(); toast(`Saved: ${esc(x.name)} · ${esc(x.title.replace(/ · .*/, ''))}${verdict ? ` · ${verdictLabel(verdict)}` : ''}`); }
@@ -1216,12 +1244,12 @@ async function openDetail(email: string, act: string, attempt?: number) {
     if (!note) return err('Write what the trainee should fix.');
     try { await api('redo', { token: st.token, email, act, note }); } catch (er) { return err((er as Error).message); }
     board?.redo.push({ email, act, note, at: Date.now() });
-    dlg.close(); renderBoard(); toast(`Returned for redo: ${esc(x.name)} · ${esc(x.title.replace(/ · .*/, ''))}`);
+    dlg.close(); renderBoard(); void afterTeam(); toast(`Returned for redo: ${esc(x.name)} · ${esc(x.title.replace(/ · .*/, ''))}`);
   });
   $('dt-unredo')?.addEventListener('click', async () => {
     try { await api('redo', { token: st.token, email, act, cancel: true }); } catch (er) { return err((er as Error).message); }
     if (board) board.redo = board.redo.filter((r) => !(r.email === email && r.act === act));
-    openDetail(email, act, x.attempt); renderBoard();
+    openDetail(email, act, x.attempt); renderBoard(); void afterTeam();
   });
 }
 
@@ -1232,7 +1260,7 @@ function renderTeamBar() {
   if (!el) return;
   const m = mission();
   const info = social.info();
-  if (m.assess && isActivity(m) && !isTrainer()) { el.className = 'teambar off'; el.textContent = 'Answer sharing is off: this is an individual assessment.'; return; }
+  if (m.assess && isActivity(m) && !isTrainer()) { el.className = 'teambar off'; el.textContent = teamOn ? 'Team project: your files are different from your teammates\' files, so answers are not shared here. Talk about the work in your team chat.' : 'Answer sharing is off: this is an individual assessment.'; return; }
   if (!onWork() || !isActivity(m) || !m.worksheet || !info || !info.team || isTrainer()) { el.className = ''; el.innerHTML = ''; return; }
   if (!info.shareDays.includes(m.day)) {
     el.className = 'teambar off';
@@ -1397,6 +1425,7 @@ function showReady(m: Mission, force = false) {
   const vals = st.ws[ws.id] ?? {};
   const complete = !emptyKeys(ws, vals).length;
   if (!force && (!complete || readyShown.has(ws.id))) return;
+  if (lockOf(m)) return; // team project: a teammate submitted it
   const sub = mySubs?.latest[m.id];
   if (!force && sub && !mySubs?.redo[m.id]) return; // already submitted: no reminder while typing
   if (complete) readyShown.add(ws.id);
@@ -1483,6 +1512,7 @@ function drawTeams() {
     teamDraft.extra = teamDraft.extra.map((x) => (x === old ? name : x));
     drawTeams();
   });
+  v.querySelectorAll<HTMLButtonElement>('.tp-cell').forEach((b) => b.onclick = () => openDetail(b.dataset.email!, b.dataset.act!));
   $('tm-new').onclick = () => {
     const names = teamList(b.trainees, teamDraft);
     let i = names.length + 1;
@@ -1523,7 +1553,8 @@ function pollGate() {
   if (!syncEnabled() || !st?.token) return;
   const m = mission();
   api<StatusReply>('status', { token: st.token, mission: !onWork() ? 'Browsing the lab' : m.kind === 'workspace' ? 'Workspace' : m.title })
-    .then((r) => { setGate(r.openDays, r.trainer, (r as StatusReply & { assess?: boolean | null }).assess, (r as StatusReply & { exam?: unknown }).exam); setSubs((r as StatusReply & { subs?: MySubs }).subs); social.update(r); }).catch(() => { /* keep the last known gate */ });
+    .then((r) => { setGate(r.openDays, r.trainer, (r as StatusReply & { assess?: boolean | null }).assess, (r as StatusReply & { exam?: unknown }).exam); setSubs((r as StatusReply & { subs?: MySubs }).subs); social.update(r); const on = (r as StatusReply & { teamProject?: boolean }).teamProject === true, now = JSON.stringify([on, r.team ?? '']);
+      if (now !== teamSeen) { teamSeen = now; teamOn = on; if (onWork()) { renderMissions(); renderStatusbar(); } else if (route.name === 'home' || route.name === 'day' || route.name === 'progress' || route.name === 'board') renderPage(); } }).catch(() => { /* keep the last known gate */ });
 }
 const social = new Social(api, () => st?.token, () => st?.email ?? '', toast, pollGate, {
   actTitle: (id) => ALL.find((m) => m.id === id)?.title ?? id,
@@ -1553,9 +1584,9 @@ if (saved) {
   st = saved; boot();
   // Signed in before: pick up newer progress saved on another computer, or ask to sign in again
   if (syncEnabled() && saved.token) {
-    api<{ state: LabState | null; updated: number; trainer: boolean; openDays?: number[]; assess?: boolean | null; exam?: unknown }>('load', { token: saved.token }).then((r) => {
+    api<{ state: LabState | null; updated: number; trainer: boolean; openDays?: number[]; assess?: boolean | null; exam?: unknown; teamProject?: boolean }>('load', { token: saved.token }).then((r) => {
       st.trainer = r.trainer;
-      gateDays = Array.isArray(r.openDays) ? r.openDays.map(Number) : gateDays; readAssess(r.assess); readExam(r.exam); assessFiles();
+      gateDays = Array.isArray(r.openDays) ? r.openDays.map(Number) : gateDays; readAssess(r.assess); readExam(r.exam); teamOn = r.teamProject === true; assessFiles();
       if (r.state && r.updated > (st.updatedAt ?? 0)) { st = { ...r.state, token: saved.token, email: saved.email, trainer: r.trainer }; save(st); boot(); toast('Loaded your newer progress from another computer.'); }
       else { setSyncChip({ kind: 'saved', text: 'Saved online' }); if (!leaveLockedActivity()) renderAll(); }
     }).catch((err) => {

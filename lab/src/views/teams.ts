@@ -6,6 +6,8 @@ import type { ReportTrainee } from '../ui/report';
 import { dayProgress } from '../ui/report';
 import type { BoardData } from './board';
 import { isOnline } from './board';
+import { when } from '../ui/submit';
+import { ASSESS_DAY } from '../ui/assess';
 import { esc } from './pages';
 
 export interface TeamDraft { teams: Record<string, string>; extra: string[] } // email -> team ('' = no team); empty teams added on the page
@@ -45,6 +47,39 @@ export function balance(trainees: ReportTrainee[], packs: ScenarioPack[], n: num
   return out;
 }
 
+/** Day 11-15 as a team project: per team, who submitted each task and the result; and who still needs a task of their own. */
+export function teamProjectHtml(d: BoardData, packs: ScenarioPack[]): string {
+  const acts = packs.find((p) => p.day === ASSESS_DAY)?.missions.filter((m) => m.kind === 'activity') ?? [];
+  if (!d.teamProject || !acts.length) return '';
+  const own = new Set(d.own ?? []), name = (t: ReportTrainee) => t.name || t.email;
+  const teams = teamList(d.trainees, { teams: {}, extra: [] });
+  const rows = teams.map((team) => {
+    const mem = d.trainees.filter((t) => t.team === team), has = (e: string) => mem.some((t) => t.email === e);
+    let done = 0, sent = 0;
+    const cells = acts.map((m) => {
+      const subs = d.subs.filter((s) => s.act === m.id && has(s.email));
+      const links = subs.filter((s) => s.by), n = (e: string) => links.filter((l) => l.by === e).length;
+      const work = d.subs.filter((s) => s.act === m.id && !s.by && (s.max > 0 || s.manual) && (has(s.email) || n(s.email))).sort((a, b) => n(b.email) - n(a.email) || a.ts - b.ts);
+      const s = work[0];
+      if (!s) return '<td class="bc empty"><span class="muted">–</span></td>';
+      sent++; if (s.verdict === 'C') done++;
+      const who = d.trainees.find((t) => t.email === s.email), by = who ? name(who) : links.find((l) => l.by === s.email)?.byName || s.email;
+      const redo = d.redo.some((r) => r.act === m.id && r.email === s.email);
+      const extra = work.slice(1).map((x) => d.trainees.find((t) => t.email === x.email)).filter((t) => !!t).map((t) => name(t!));
+      return `<td class="bc"><button class="bcell tp-cell" data-email="${esc(s.email)}" data-act="${m.id}" title="${esc(`${team} · ${m.title} · submitted by ${by} · ${when(s.ts)}`)}">
+        ${redo ? '<span class="tag warn">REDO</span>' : s.verdict ? `<span class="tag ${s.verdict === 'C' ? 'good' : 'bad'}">${s.verdict}</span>` : '<span class="tag info">NEW</span>'}<span class="small"><b>${esc(by)}</b></span><span class="small muted">${esc(when(s.ts))}</span>${extra.length ? `<span class="small muted">own task: ${esc(extra.join(', '))}</span>` : ''}</button></td>`;
+    }).join('');
+    const need = mem.filter((t) => !own.has(t.email));
+    return `<tr data-tp="${esc(team)}"><td class="tcell"><b>${esc(team)}</b><div class="small muted">${mem.length} member${mem.length === 1 ? '' : 's'} · ${sent}/${acts.length} submitted · ${done} C</div>
+      ${need.length ? `<div class="small"><span class="tag warn">NEEDS OWN TASK</span> ${esc(need.map(name).join(', '))}</div>` : '<div class="small"><span class="tag good">EVERY MEMBER SUBMITTED</span></div>'}</td>${cells}</tr>`;
+  }).join('');
+  const none = d.trainees.filter((t) => !t.team);
+  return `<section class="tproject"><div class="label">Day 11–15 · Institutional Assessment · team project</div>
+    ${none.length ? `<p class="note"><b>Not in a team, so they cannot submit:</b> ${esc(none.map(name).join(', '))}</p>` : ''}
+    <div class="bscroll"><table class="btable"><thead><tr><th>Team</th>${acts.map((m, i) => `<th title="${esc(m.title)}">Task ${i + 1}<div class="small">${esc(m.title.replace(/^Task \d+ · /, ''))}</div></th>`).join('')}</tr></thead><tbody>${rows || `<tr><td colspan="${acts.length + 1}" class="muted">No teams yet. Make the teams below.</td></tr>`}</tbody></table></div>
+    <p class="small muted">Click a task to check it: one verdict goes to every member who has submitted at least one task. To give one member another result, open that member's cell on the <a href="#/board/${ASSESS_DAY}">Trainer board</a>.</p></section>`;
+}
+
 export function teamsHtml(d: BoardData, packs: ScenarioPack[], draft: TeamDraft): string {
   const tr = d.trainees;
   const teams = teamList(tr, draft);
@@ -71,6 +106,7 @@ export function teamsHtml(d: BoardData, packs: ScenarioPack[], draft: TeamDraft)
       <div class="meta">Put trainees in teams so they help each other. Each team gets its own room: members, team chat and shared answers.
         Drag a trainee to another team, or use <b>Move to</b> on the card. Click a team name to rename it. Nothing changes until you press <b>Save</b>.
         ${share} (Settings tab > Answer Sharing). Every copied answer is flagged on the board.</div></div>
+    ${teamProjectHtml(d, packs)}
     <div class="boardbar">
       <button class="btn" id="tm-new">+ New team</button>
       <label class="small muted">Balance the class into <input type="number" id="tm-n" min="1" max="${Math.max(1, tr.length)}" value="${Math.max(2, teams.length || Math.round(tr.length / 4) || 2)}" class="tm-n"> teams</label>

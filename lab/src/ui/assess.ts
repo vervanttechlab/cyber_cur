@@ -11,7 +11,7 @@ export const postTestLink = (b: Batch) => (b.posttest ? `${SITE}posttest/?batch=
 export const isActive = (b: Batch, fromSheet: boolean | null) => fromSheet ?? b.assessment ?? false;
 
 /** The ready-to-post message for the class group chat. */
-export function postText(b: Batch): string {
+export function postText(b: Batch, team = false): string {
   const pt = postTestLink(b);
   return [
     `📢 ${b.name} · Cyber Threat Monitoring Level I`, '',
@@ -23,8 +23,11 @@ export function postText(b: Batch): string {
       '• Do not open a new tab, copy, paste or take a screenshot. Each one takes 5 minutes off your time.', ''] : []),
     '💻 DAY 11–15 · INSTITUTIONAL ASSESSMENT', assessLink(b),
     '• 7 guided tasks in the CTM Virtual Lab. Read the lesson first.',
-    '• Work alone. Your files are different from your classmates\' files.',
-    '• Press Submit in every task. You can stop and continue later.', '',
+    ...(team ? ['• This is a TEAM PROJECT. Share the 7 tasks with your team: one member submits each task for the whole team.',
+      '• Each member must submit at least one task. The team result counts for you only after that.',
+      '• Your files are different from your teammates\' files, so do your own task in your own lab.',
+      ...(pt ? ['• The Post-Test is still individual.'] : [])] : ['• Work alone. Your files are different from your classmates\' files.']),
+    `• ${team ? 'Press Submit when your task is finished.' : 'Press Submit in every task.'} You can stop and continue later.`, '',
     'Sign in with the same email you use in the lab. If something does not work, send your trainer a message. Good luck!',
   ].join('\n');
 }

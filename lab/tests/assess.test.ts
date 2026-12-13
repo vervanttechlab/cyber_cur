@@ -23,6 +23,7 @@ describe('per batch', () => {
     expect(postTestLink(no)).toBe(''); expect(postText(no)).not.toMatch(/post-test/i); expect(postText(no)).toContain(assessLink(b1));
     const p = postText(yes);
     expect(p).toContain('https://vervanttechlab.github.io/ctm-virtual-lab/posttest/?batch=b1'); expect(p).toContain(assessLink(b1));
+    expect(p).toContain('Work alone'); const tp = postText(yes, true); expect(tp).not.toContain('Work alone'); expect(tp).toContain('Each member must submit at least one task');
     expect(p).not.toContain('example.com'); expect(p).not.toMatch(/Day 11(?!–15)|capstone/i);
   });
 });

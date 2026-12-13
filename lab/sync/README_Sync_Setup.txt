@@ -194,3 +194,11 @@ POST-TEST STATUS, SCORES AND RETAKE (13 Dec 2026)
     tab of the Post-Test Sheet. The trainee can start only while Exam Status is OPEN.
   UPDATE: paste the new Code.gs, run setup once (adds the setting), paste the link, then Deploy > Manage deployments >
   Edit > New version. The URL stays the same. The Post-Test script itself does not change.
+
+TEAM PROJECT FOR DAY 11-15 (13 Dec 2026)
+  Trainer board > "Make it a team project" (or Settings > "Assessment Team Project" = YES). Teams = Roster column E.
+  - One member submits a task; every teammate gets a linked row in Submissions (column 14 = TEAM, who submitted).
+  - Your verdict on that work goes to every member who has submitted at least one task. The others get it after they do.
+  - Return for redo reopens the task for the whole team. A verdict on a teammate's own cell is for that member only.
+  - Teams page: who submitted each task, the results, and who still needs a task of their own.
+  UPDATE: paste the new Code.gs, run setup once, then Deploy > Manage deployments > Edit > New version.

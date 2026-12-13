@@ -15,7 +15,10 @@ export interface CopyRec { email: string; act: string; day: number; from: string
 export interface BoardData {
   trainees: ReportTrainee[]; openDays: number[]; generated: number; subs: BoardSub[]; redo: { email: string; act: string; note: string; at: number }[]; presence?: Record<string, Presence>;
   shareDays?: number[]; copies?: CopyRec[];
+  teamProject?: boolean; own?: string[];   // Day 11-15 as a team project; own = emails with at least one task of their own
 }
+/** Team project: this linked result waits because the member has not submitted a task of their own. */
+export const needsOwn = (d: BoardData, s: BoardSub) => !!s.by && !s.set && !(d.own ?? []).includes(s.email);
 /** "Copied 4 answers from Ana Reyes (Nov 17, 2:14 PM)", one per copy. */
 export const copyText = (list: CopyRec[]) => list.map((c) => `Copied ${c.n} answer${c.n === 1 ? '' : 's'} from ${c.fromName || c.from} (${when(c.at)})`).join('; ');
 const copyTag = (list: CopyRec[]) => (list.length ? `<span class="tag copy" title="${esc(copyText(list))}">⧉ COPIED</span>` : '');
@@ -36,6 +39,7 @@ export const traineeHref = (email: string, act?: string) => `#/trainee/${encodeU
 export interface Detail {
   history: Omit<SubResult, 'act' | 'day' | 'title' | 'attempts'>[]; attempt: number; latest: boolean;
   email: string; name: string; seat: number; day: number; act: string; title: string; payload: Payload | null; redo: { note: string; at: number } | null; copies?: CopyRec[];
+  by?: string; byName?: string; set?: boolean; mates?: string[];   // team project
 }
 
 const actNo = (m: Mission) => (m.title.match(/^(?:Activity|Task) (\d+(?:\.\d+)?)/) ?? [])[1] ?? m.id;
@@ -43,7 +47,7 @@ export const subKey = (email: string, act: string) => `${email}|${act}`;
 
 /** Submitted and not graded yet (latest attempts), oldest first: the "Grade next" queue. */
 export function waiting(d: BoardData): BoardSub[] {
-  return d.subs.filter((s) => !s.verdict).sort((a, b) => a.ts - b.ts);
+  return d.subs.filter((s) => !s.verdict && !s.by).sort((a, b) => a.ts - b.ts);
 }
 
 function cell(d: BoardData, t: ReportTrainee, m: Mission): string {
@@ -60,9 +64,9 @@ function cell(d: BoardData, t: ReportTrainee, m: Mission): string {
     return `<td class="bc"><button class="bcell live" data-email="${esc(t.email)}" data-act="${m.id}" title="${esc(`${t.name || t.email} · ${m.title} · not submitted yet${now ? ' · working on it now' : ''} · click to watch the live work`)}">
       ${now ? '<span class="dot on" aria-label="working now"></span>' : ''}${redo ? '<span class="tag warn">REDO</span>' : ''}${cp}<span class="small">${steps}/${m.steps.length} steps${filled ? ` · ${filled} ans` : ''}</span></button></td>`;
   }
-  const tag = redo ? '<span class="tag warn">REDO</span>' : s.verdict === 'C' ? '<span class="tag good">C</span>' : s.verdict === 'NYC' ? '<span class="tag bad">NYC</span>' : '<span class="tag info">NEW</span>';
+  const tag = redo ? '<span class="tag warn">REDO</span>' : s.verdict === 'C' ? '<span class="tag good">C</span>' : s.verdict === 'NYC' ? '<span class="tag bad">NYC</span>' : s.by ? `<span class="tag${needsOwn(d, s) ? ' warn' : ''}">${needsOwn(d, s) ? 'NEEDS OWN TASK' : 'TEAM'}</span>` : '<span class="tag info">NEW</span>';
   return `<td class="bc"><button class="bcell" data-email="${esc(t.email)}" data-act="${m.id}" title="${esc(`${t.name || t.email} · ${m.title} · attempt ${s.attempts} · ${when(s.ts)}`)}">
-    <span class="mono">${s.max ? `${s.score}/${s.max}` : "—"}</span>${tag}${s.manual ? `<span class="tag manual" title="${MANUAL_LABEL}">✉ Manual · Verified</span>` : ''}${s.attempts > 1 ? `<span class="small muted">×${s.attempts}</span>` : ''}${s.late ? '<span class="tag">LATE</span>' : ''}${cp}</button></td>`;
+    <span class="mono">${s.max ? `${s.score}/${s.max}` : "—"}</span>${tag}${s.manual ? `<span class="tag manual" title="${MANUAL_LABEL}">✉ Manual · Verified</span>` : ''}${s.by ? `<span class="small muted">by ${esc(s.byName ?? '')}</span>` : ''}${s.attempts > 1 ? `<span class="small muted">×${s.attempts}</span>` : ''}${s.late ? '<span class="tag">LATE</span>' : ''}${cp}</button></td>`;
 }
 
 /** Activities of the day this trainee does not have a C on yet (latest attempt). */
@@ -76,7 +80,7 @@ function dayBtn(d: BoardData, t: ReportTrainee, acts: Mission[], day: number): s
     : `<span class="tag good daydone" title="Every Day ${dayNo(day)} activity is Competent">Day ${dayNo(day)} ✓</span>`;
 }
 
-export interface AssessCard { batch: string; on: boolean; exam: boolean; info: ExamInfo | null; text: string }
+export interface AssessCard { batch: string; on: boolean; exam: boolean; info: ExamInfo | null; text: string; team: boolean }
 /** Trainer board: the state of the exam itself, which is opened in the Post-Test Sheet (not with Activate). */
 function examLine(x: ExamInfo | null): string {
   if (!x) return '<b>Post-Test:</b> not linked to the lab yet. Paste the Post-Test Sheet link in <b>Settings › Post-Test Sheet URL</b> of the lab Sheet, so trainees see SUBMITTED after the exam.';
@@ -90,6 +94,8 @@ function assessCard(a: AssessCard): string {
       <button class="btn primary" id="as-copy" ${a.on ? '' : 'disabled'}>📋 Copy post and links</button><button class="btn" id="as-share" ${a.on ? '' : 'disabled'}>Share…</button></div>
     ${a.exam ? '' : '<p class="note">The Post-Test has no server for this batch yet, so its link is not in the post. It is added when the server is connected.</p>'}
     ${a.exam ? `<p class="small" id="as-exam">${examLine(a.info)}</p>` : ''}
+    <p class="small" id="as-team"><b>Institutional Assessment: ${a.team ? 'TEAM PROJECT' : 'INDIVIDUAL'}</b> · ${a.team ? 'One member submits a task for the team and your verdict goes to every member who submitted at least one task. See who submitted on the <a href="#/teams">Teams page</a>.' : 'Every trainee submits all seven tasks.'}
+      <button class="btn small" id="as-teambtn">${a.team ? 'Change to individual' : 'Make it a team project'}</button></p>
     <details><summary>Read or edit the post</summary><textarea id="as-text" rows="14" aria-label="Post for the group chat">${esc(a.text)}</textarea></details></section>`;
 }
 
@@ -98,7 +104,7 @@ export function boardHtml(d: BoardData, packs: ScenarioPack[], day: number, asse
   const acts = p.missions.filter((m) => m.kind === 'activity');
   const q = waiting(d);
   const qDay = q.filter((s) => s.day === day).length;
-  const subsDay = d.subs.filter((s) => s.day === day);
+  const subsDay = d.subs.filter((s) => s.day === day && !s.by);
   const rows = d.trainees.map((t) => {
     const p = d.presence?.[t.email], last = lastActive(d, t);
     const state = isOnline(p) ? `<span class="dot on"></span>Online · ${esc(p!.mission || 'in the lab')}` : !t.signedIn ? 'never signed in' : last ? `Active ${esc(ago(last, d.generated))}` : '';
@@ -115,7 +121,7 @@ export function boardHtml(d: BoardData, packs: ScenarioPack[], day: number, asse
       <span class="grow"></span>
       <button class="btn primary" id="bd-next" ${q.length ? '' : 'disabled'}>Grade next (${q.length} waiting${qDay !== q.length ? `, ${qDay} on this day` : ''})</button>
       <button class="btn" id="bd-top" title="Ranking of the trainees: progress and activity log in one page">🏆 Top 15</button><a class="btn" href="#/teams" title="Rearrange the teams">👥 Teams</a><button class="btn" id="bd-refresh">Refresh</button><button class="btn" id="bd-csv">Download grades (CSV)</button><button class="btn" id="bd-log">Activity log (CSV)…</button><button class="btn quiet" id="bd-report">Class report</button></div>
-    <div class="bstats"><span><b>${online}</b> online now</span><span><b>${new Set(subsDay.map((s) => s.email)).size}</b> of ${d.trainees.length} trainees submitted</span><span><b>${subsDay.length}</b> submissions</span>
+    <div class="bstats"><span><b>${online}</b> online now</span><span><b>${new Set(d.subs.filter((s) => s.day === day).map((s) => s.email)).size}</b> of ${d.trainees.length} trainees submitted</span><span><b>${subsDay.length}</b> submissions</span>
       <span><b>${subsDay.filter((s) => s.verdict === 'C').length}</b> competent</span><span><b>${subsDay.filter((s) => !s.verdict).length}</b> to grade</span>
       <span><b>${d.redo.filter((r) => r.act.startsWith(`d${day}-`)).length}</b> returned for redo</span></div>
     <div class="bscroll"><table class="btable"><thead><tr><th>Trainee</th>${acts.map((m) => `<th title="${esc(m.title)}">${actNo(m)}<div class="small">${esc(m.title.replace(/^(?:Activity|Task) [\d.]+ · /, ''))}</div></th>`).join('')}</tr></thead>
@@ -180,6 +186,8 @@ export function detailHtml(x: Detail, m: Mission | undefined, recheck: Recheck, 
       </div>
       ${x.latest ? '' : '<p class="note">You are looking at an earlier attempt. Grading saves on this attempt.</p>'}
       ${x.copies?.length ? `<p class="note"><b>⧉ Copied from a teammate.</b> ${esc(copyText(x.copies))}. Check that the trainee understands these answers.</p>` : ''}
+      ${x.by ? `<p class="note info"><b>Team submission by ${esc(x.byName ?? '')}.</b> ${cur.set ? `${esc(x.name)} has a result of their own. Choose <b>Not graded</b> to follow the team again.` : `The team result comes from ${esc(x.byName ?? '')}'s submission. A verdict you save here is for <b>${esc(x.name)} only</b>.`}</p>`
+        : x.mates?.length ? `<p class="note info"><b>Team submission.</b> Your verdict also goes to ${esc(x.mates.join(', '))}. A member who has not submitted a task of their own gets it after they do.</p>` : ''}
       ${manual}${!p && !cur.manual ? '<p class="note">The submitted work could not be read.</p>' : ''}
       <div class="dcols">
         <section>${cur.manual && key && m
@@ -210,7 +218,7 @@ export function gradesCsv(d: BoardData, packs: ScenarioPack[]): string {
   const head = ['Email', 'Name', 'Seat', 'Team', ...acts.flatMap((m) => [`${actNo(m)} Score`, `${actNo(m)} Verdict`, `${actNo(m)} Source`, `${actNo(m)} Attempts`, `${actNo(m)} Submitted (date & time)`, `${actNo(m)} Graded (date & time)`])];
   const rows = d.trainees.map((t) => [t.email, t.name, t.seat, t.team, ...acts.flatMap((m) => {
     const s = d.subs.find((x) => x.email === t.email && x.act === m.id);
-    return s ? [s.max ? `${s.score}/${s.max}` : '', s.verdict ? verdictLabel(s.verdict) : 'Not graded', s.manual ? MANUAL_LABEL : s.max ? 'Lab' : 'Marked by the trainer', s.attempts, stampOf(s.ts), stampOf(s.gradedAt)] : ['', '', '', '', '', ''];
+    return s ? [s.max ? `${s.score}/${s.max}` : '', s.verdict ? verdictLabel(s.verdict) : needsOwn(d, s) ? 'Needs own task' : 'Not graded', s.by ? `Team (submitted by ${s.byName})` : s.manual ? MANUAL_LABEL : s.max ? 'Lab' : 'Marked by the trainer', s.attempts, stampOf(s.ts), stampOf(s.gradedAt)] : ['', '', '', '', '', ''];
   })]);
   return [head, ...rows].map((r) => r.map(q).join(',')).join('\r\n');
 }

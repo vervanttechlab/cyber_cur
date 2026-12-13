@@ -4,10 +4,21 @@
 import type { GradeCtx, Mission, Worksheet } from '../missions/types';
 import type { LabState } from './store';
 
-export interface SubResult { act: string; day: number; title: string; attempt: number; attempts: number; ts: number; score: number; max: number; verdict: '' | 'C' | 'NYC'; feedback: string; gradedAt: number; late: boolean; manual?: boolean }
+export interface SubResult { act: string; day: number; title: string; attempt: number; attempts: number; ts: number; score: number; max: number; verdict: '' | 'C' | 'NYC'; feedback: string; gradedAt: number; late: boolean; manual?: boolean;
+  by?: string; byName?: string; set?: boolean }   // team project: submitted by this teammate; set = the trainer gave this member another result
 /** The label of work sent outside the lab (e.g. on Messenger) that the trainer checked: sync/Code.gs submitFor. */
 export const MANUAL_LABEL = 'Manual submission · Verified';
-export interface MySubs { latest: Record<string, SubResult>; redo: Record<string, { note: string; at: number }> }
+export interface MySubs { latest: Record<string, SubResult>; redo: Record<string, { note: string; at: number }>; own?: boolean }   // own = has submitted at least one Day 11-15 task
+/** Day 11-15 as a team project, as this trainee sees it. team '' = not in a team yet. */
+export interface TeamInfo { team: string; own: boolean }
+/** Why this member cannot submit the task now ('' = can). The server applies the same rules (teamSubmit_ in sync/Code.gs). */
+export function teamLock(t: TeamInfo | null, sub?: SubResult, redo?: unknown): string {
+  if (!t) return '';
+  if (!t.team) return 'This is a team project. Ask your trainer to add you to a team.';
+  if (redo || !sub || sub.verdict === 'NYC') return '';
+  if (sub.by) return t.own ? `Submitted by ${sub.byName} for ${t.team}` : '';
+  return sub.verdict === 'C' ? 'Your trainer marked this task Competent' : '';
+}
 export interface BoardSub extends SubResult { email: string }
 export interface Payload {
   v: 1; act: string; title: string; seat: number;

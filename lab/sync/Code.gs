@@ -42,7 +42,7 @@ const SHEETS = { SETTINGS: 'Settings', ROSTER: 'Roster', PROGRESS: 'Progress', S
   SUBS: 'Submissions', REDO: 'Redo', SHARES: 'Shares', COPIES: 'Copies' };
 // Submissions: one row per attempt. Columns 1-14 are light (read for lists); the work itself (JSON) is split over columns 15+.
 const SUBS_HEAD = ['Time', 'Email', 'Name', 'Seat', 'Day', 'Activity ID', 'Activity', 'Attempt', 'Auto Score', 'Auto Max',
-  'Verdict (C / NYC)', 'Trainer Feedback', 'Graded At', 'Late (YES) / MANUAL (manual submission, verified by the trainer)', 'Submitted work (JSON, split across cells)'];
+  'Verdict (C / NYC)', 'Trainer Feedback', 'Graded At', 'Late (YES) / MANUAL (manual submission, verified by the trainer) / TEAM (submitted by this teammate, attempt)', 'Submitted work (JSON, split across cells)'];
 const SUBS_LIGHT = 14;
 const REDO_HEAD = ['Time', 'Email', 'Day', 'Activity ID', 'Trainer Note', 'Status (OPEN / DONE / CANCELLED)', 'Done At'];
 const MAX_PAYLOAD = 600000;
@@ -67,6 +67,7 @@ const SETTINGS_SPEC = [
   ['Require Roster', 'NO', 'YES = only emails listed in the Roster tab (Allowed = YES) can sign in.'],
   ['Trainer Emails', '', 'Comma-separated. These accounts see every day unlocked (for testing and demonstrations).'],
   ['Assessment Active', '', 'YES = trainees can open the Post-Test (Day 10) and the Institutional Assessment (Day 11-15). NO = locked. Empty = the default of the batch. Use the Activate button on the Trainer board.'],
+  ['Assessment Team Project', '', 'YES = Day 11-15 is a team project: one member submits a task for the whole team and the verdict goes to every member. NO or empty = individual. Use the Team project button on the Trainer board.'],
   ['Answer Sharing', '', 'Days on which team members may share activity answers and copy them from each other, e.g. 2,3 or ALL. Empty = sharing off. Every copy is listed in the Copies tab and flagged on the Trainer board.'],
   ['Post-Test Sheet URL', '', 'Paste the link of this batch\'s Post-Test Sheet. The lab then shows each trainee: opens soon, open, in progress or submitted (never the score). Empty = the lab cannot tell.'],
 ];
@@ -89,7 +90,7 @@ function doPost(e) {
     const handlers = { info: info_, requestCode: requestCode_, verify: verify_, load: load_, save: save_, status: status_, report: report_,
       room: room_, typing: typing_, chatSend: chatSend_, chatHide: chatHide_, share: share_, shared: shared_, teamSet: teamSet_,
       submit: submit_, mine: mine_, board: board_, submission: submission_, grade: grade_, gradeDay: gradeDay_, submitFor: submitFor_, redo: redo_,
-      trainee: trainee_, classLog: classLog_, assessSet: assessSet_, examRetake: examRetake_ };
+      trainee: trainee_, classLog: classLog_, assessSet: assessSet_, examRetake: examRetake_, teamProject: teamProject_ };
     const h = handlers[req.action];
     if (!h) throw new Error('Unknown action.');
     return json_(Object.assign({ ok: true }, h(ss, req)));
@@ -202,7 +203,7 @@ function status_(ss, req) {
   const who = auth_(ss, req.token);
   const me = touch_(ss, who, req.mission);
   const s = getSettings_(ss);
-  return { trainer: who.trainer, openDays: s.openDays, assess: s.assess, exam: exam_(s, who), shareDays: s.shareDays, team: me.team, online: online_(me), chat: chatVersions_(ss, me), subs: mySubs_(ss, who.email),
+  return { trainer: who.trainer, openDays: s.openDays, assess: s.assess, exam: exam_(s, who), teamProject: s.teamProject, shareDays: s.shareDays, team: me.team, online: online_(me), chat: chatVersions_(ss, me), subs: mySubs_(ss, who.email),
     shares: me.trainer ? [] : teamShares_(ss, me.team, who.email, s.shareDays) };
 }
 
@@ -249,13 +250,13 @@ function verify_(ss, req) {
   touch_(ss, { email: c.email, trainer: c.trainer }, '', { name: c.name, seat: c.seat });
   log_(ss, c.email, 'Signed in', 'Seat ' + c.seat + (c.trainer ? ' (trainer)' : ''));
   const saved = readState_(ss, c.email);
-  return { token: token, email: c.email, name: c.name, seat: c.seat, trainer: c.trainer, state: saved.state, updated: saved.updated, openDays: getSettings_(ss).openDays, assess: getSettings_(ss).assess, exam: exam_(getSettings_(ss), c) };
+  return { token: token, email: c.email, name: c.name, seat: c.seat, trainer: c.trainer, state: saved.state, updated: saved.updated, openDays: getSettings_(ss).openDays, assess: getSettings_(ss).assess, exam: exam_(getSettings_(ss), c), teamProject: getSettings_(ss).teamProject };
 }
 
 function load_(ss, req) {
   const who = auth_(ss, req.token);
   const saved = readState_(ss, who.email);
-  return { email: who.email, trainer: who.trainer, state: saved.state, updated: saved.updated, openDays: getSettings_(ss).openDays, assess: getSettings_(ss).assess, exam: exam_(getSettings_(ss), who) };
+  return { email: who.email, trainer: who.trainer, state: saved.state, updated: saved.updated, openDays: getSettings_(ss).openDays, assess: getSettings_(ss).assess, exam: exam_(getSettings_(ss), who), teamProject: getSettings_(ss).teamProject };
 }
 
 function save_(ss, req) {
@@ -329,10 +330,14 @@ const ACT_ID = /^d\d{1,2}-act\d{1,2}\.\d$/;
 function subsRows_(ss) {
   const sh = sheet_(ss, SHEETS.SUBS);
   if (sh.getLastRow() < 2) return [];
+  const names = {};
   return sh.getRange(2, 1, sh.getLastRow() - 1, SUBS_LIGHT).getValues().map(function (r, i) {
-    return { row: i + 2, ts: ms_(r[0]), email: String(r[1]).trim().toLowerCase(), name: String(r[2]), seat: Number(r[3]) || 0, day: Number(r[4]) || 0,
+    const mark = String(r[13]).trim(), tm = /^TEAM(-SET)? (\S+) (\d+)$/.exec(mark), email = String(r[1]).trim().toLowerCase();
+    names[email] = String(r[2]);
+    return { row: i + 2, ts: ms_(r[0]), email: email, name: String(r[2]), seat: Number(r[3]) || 0, day: Number(r[4]) || 0,
       act: String(r[5]), title: String(r[6]), attempt: Number(r[7]) || 1, score: Number(r[8]) || 0, max: Number(r[9]) || 0,
-      verdict: String(r[10] || ''), feedback: String(r[11] || ''), gradedAt: ms_(r[12]), late: String(r[13]).toUpperCase() === 'YES', manual: String(r[13]).toUpperCase() === 'MANUAL' };
+      verdict: String(r[10] || ''), feedback: String(r[11] || ''), gradedAt: ms_(r[12]), late: mark.toUpperCase() === 'YES', manual: mark.toUpperCase() === 'MANUAL',
+      by: tm ? tm[2] : '', byAttempt: tm ? Number(tm[3]) : 0, byName: tm ? names[tm[2]] || tm[2] : '', set: !!(tm && tm[1]) };
   }).filter(function (x) { return x.email; });
 }
 /** Open redo requests: { email: { act: { note, at } } }. */
@@ -354,7 +359,7 @@ function latest_(rows) {
 }
 function pub_(x) {
   return { act: x.act, day: x.day, title: x.title, attempt: x.attempt, attempts: x.attempts, ts: x.ts, score: x.score, max: x.max,
-    verdict: x.verdict, feedback: x.feedback, gradedAt: x.gradedAt, late: x.late, manual: !!x.manual };
+    verdict: x.verdict, feedback: x.feedback, gradedAt: x.gradedAt, late: x.late, manual: !!x.manual, by: x.by || undefined, byName: x.byName || undefined, set: x.set || undefined };
 }
 
 /** A trainee's own results (latest attempt per activity) and open redo requests. Cached: it rides on every status check. */
@@ -362,12 +367,109 @@ function mySubs_(ss, email) {
   const cache = CacheService.getScriptCache(), key = 'SUBS_' + email;
   const hit = cache.get(key);
   if (hit) return JSON.parse(hit);
-  const last = latest_(subsRows_(ss).filter(function (x) { return x.email === email; }));
-  const out = { latest: {}, redo: redoOpen_(ss)[email] || {} };
+  const all = subsRows_(ss), last = latest_(all.filter(function (x) { return x.email === email; }));
+  const out = { latest: {}, redo: redoOpen_(ss)[email] || {}, own: !!own_(all)[email] };
   Object.keys(last).forEach(function (k) { out.latest[last[k].act] = pub_(last[k]); });
   cache.put(key, JSON.stringify(out), 600);
   return out;
 }
+
+// ------------------------------------------------------------------ Day 11-15 as a team project (Settings > Assessment Team Project)
+// One member submits a task for the team. Each teammate gets a linked row in Submissions: column 14 = "TEAM <email> <attempt>"
+// of the submitted work. A verdict on that work is copied to the linked rows of every member who has submitted at least one
+// task of their own ("own task"); the others get it as soon as they do. "TEAM-SET" = the trainer gave this member another result.
+const TEAM_DAY = 11;
+/** Who has submitted work of their own for Day 11-15: { email: true }. */
+function own_(rows) {
+  const o = {};
+  rows.forEach(function (x) { if (x.day === TEAM_DAY && !x.by && (x.max > 0 || x.manual)) o[x.email] = true; });
+  return o;
+}
+function teams_(ss) {
+  const s = getSettings_(ss), out = {};
+  roster_(ss).forEach(function (p) { if (p.team && s.trainers.indexOf(p.email) < 0) (out[p.team] = out[p.team] || []).push(p); });
+  return out;
+}
+/** Adds a linked row for each teammate. src = the submitted work (a row of subsRows_). */
+function linkTeam_(ss, src, mates, rows) {
+  if (!mates.length) return;
+  const sh = sheet_(ss, SHEETS.SUBS);
+  sh.getRange(sh.getLastRow() + 1, 1, mates.length, SUBS_LIGHT).setValues(mates.map(function (p) {
+    const n = rows.filter(function (x) { return x.email === p.email && x.act === src.act; }).length;
+    return [new Date(src.ts), p.email, txt_(p.name || p.email), p.seat || '', src.day, txt_(src.act), txt_(src.title), n + 1, src.score, src.max, '', '', '', 'TEAM ' + src.email + ' ' + src.attempt];
+  }));
+}
+/** Copies the verdicts of the team's work to the linked rows (latest attempts) of these members. */
+function syncTeam_(ss, emails, by) {
+  const rows = subsRows_(ss), own = own_(rows), last = latest_(rows), sh = sheet_(ss, SHEETS.SUBS);
+  Object.keys(last).forEach(function (k) {
+    const x = last[k];
+    if (!x.by || x.set || emails.indexOf(x.email) < 0) return;
+    const src = rows.filter(function (y) { return y.email === x.by && y.act === x.act && y.attempt === x.byAttempt && !y.by; })[0];
+    const ok = src && own[x.email], verdict = ok ? src.verdict : '', fb = ok ? src.feedback : '';
+    if (x.verdict === verdict && x.feedback === fb) return;
+    sh.getRange(x.row, 11, 1, 3).setValues([[verdict, fb ? txt_(fb) : '', verdict || fb ? new Date(src.gradedAt || Date.now()) : '']]);
+    log_(ss, by || 'team project', 'Graded', x.email + ' ' + x.act + ' attempt ' + x.attempt + ': ' + (verdict || '-'));
+  });
+  emails.forEach(forgetSubs_);
+}
+/** Members without a submission of a task get the one their team already has (team project turned on, or a new member). */
+function fillTeams_(ss) {
+  const t = teams_(ss), all = [];
+  Object.keys(t).forEach(function (name) {
+    const rows = subsRows_(ss), last = latest_(rows), acts = {};
+    t[name].forEach(function (p) { all.push(p.email); });
+    Object.keys(last).forEach(function (k) {
+      const x = last[k];
+      if (x.day !== TEAM_DAY || x.by || !(x.max > 0 || x.manual) || !t[name].some(function (p) { return p.email === x.email; })) return;
+      const c = acts[x.act];
+      if (!c || (x.verdict === 'C' && c.verdict !== 'C') || (x.verdict === c.verdict && x.ts > c.ts)) acts[x.act] = x;
+    });
+    Object.keys(acts).forEach(function (a) { linkTeam_(ss, acts[a], t[name].filter(function (p) { return !last[p.email + '|' + a]; }), rows); });
+  });
+  syncTeam_(ss, all);
+}
+/** What a member's Submit does: throws when the team does not need it, else { mates: whose rows this work replaces }. */
+function teamSubmit_(ss, email, act) {
+  const t = teams_(ss), name = Object.keys(t).filter(function (n) { return t[n].some(function (p) { return p.email === email; }); })[0];
+  if (!name) throw new Error('This is a team project and you are not in a team yet. Ask your trainer to add you to a team.');
+  const rows = subsRows_(ss), last = latest_(rows), cur = last[email + '|' + act], redo = !!(redoOpen_(ss)[email] || {})[act];
+  if (cur && !redo) {
+    if (cur.by) {
+      const src = last[cur.by + '|' + act];
+      if (!own_(rows)[email]) return { team: name, rows: rows, mates: [] }; // their own task, next to the team's
+      if (!(src && src.verdict === 'NYC') && cur.verdict !== 'NYC') throw new Error('Already submitted by ' + cur.byName + ' for ' + name + '. Your trainer can return it if it needs changes.');
+    } else if (cur.verdict === 'C') throw new Error('Your trainer already marked this task Competent.');
+  }
+  const was = cur ? cur.by || email : '';
+  return { team: name, rows: rows, mates: t[name].filter(function (p) {
+    const x = last[p.email + '|' + act];
+    if (p.email === email) return false;
+    if (!x) return true;
+    return !(x.set && x.verdict === 'C') && !!was && (x.by === was || (p.email === was && !x.by));
+  }) };
+}
+/** The member who submitted this work and everyone linked to it. */
+function teamGroup_(ss, email, act) {
+  const last = latest_(subsRows_(ss)), x = last[email + '|' + act], src = x && x.by ? x.by : email, out = [email];
+  Object.keys(last).forEach(function (k) { const y = last[k]; if (y.act === act && y.email !== email && (y.by === src || (y.email === src && !y.by))) out.push(y.email); });
+  return out;
+}
+/** Trainer board: team project on or off for this batch. */
+function teamProject_(ss, req) {
+  const who = trainerOnly_(ss, req), on = req.on === true;
+  setSetting_(ss, 'Assessment Team Project', on ? 'YES' : 'NO');
+  log_(ss, who.email, 'Assessment', on ? 'Team project on' : 'Team project off');
+  if (on) fillTeams_(ss);
+  return { teamProject: on };
+}
+function setSetting_(ss, name, value) {
+  const sh = sheet_(ss, SHEETS.SETTINGS), n = sh.getLastRow();
+  const i = n > 1 ? sh.getRange(2, 1, n - 1, 1).getValues().map(function (r) { return String(r[0]).trim(); }).indexOf(name) : -1;
+  if (i >= 0) sh.getRange(i + 2, 2, 1, 1).setValues([[value]]);
+  else sh.appendRow([name, value, (SETTINGS_SPEC.filter(function (r) { return r[0] === name; })[0] || [])[2] || '']);
+}
+
 function forgetSubs_(email) { CacheService.getScriptCache().remove('SUBS_' + email); }
 
 function mine_(ss, req) {
@@ -386,6 +488,7 @@ function submit_(ss, req) {
   const text = JSON.stringify(work);
   if (text.length > MAX_PAYLOAD) throw new Error('Your submission is too large. Remove some pinned evidence and try again.');
   const score = Math.max(0, Number(req.score) || 0), max = Math.max(0, Number(req.max) || 0);
+  const team = s.teamProject && day === TEAM_DAY && !who.trainer ? teamSubmit_(ss, who.email, act) : null;
   const ns = nameSeat_(ss, who.email), name = ns.name, seat = ns.seat;
   const prev = subsRows_(ss).filter(function (x) { return x.email === who.email && x.act === act; }).length;
   const late = !who.trainer && (day === 11 ? s.assess === false : s.openDays.indexOf(day) < 0); // 11 = Day 11-15, opened by the Activate button
@@ -395,14 +498,17 @@ function submit_(ss, req) {
   const now = new Date();
   const values = [now, who.email, txt_(name || who.email), seat || '', day, txt_(act), txt_(String(req.title || act).slice(0, 120)), prev + 1, score, max, '', '', '', late ? 'YES' : ''].concat(chunks);
   sh.getRange(sh.getLastRow() + 1, 1, 1, values.length).setValues([values]);
-  // an open redo request for this activity is answered
+  const mates = team ? team.mates : [], answered = [who.email].concat(mates.map(function (p) { return p.email; }));
+  if (team) linkTeam_(ss, { ts: now.getTime(), email: who.email, act: act, day: day, title: String(req.title || act).slice(0, 120), score: score, max: max, attempt: prev + 1 }, mates, team.rows);
+  // an open redo request for this activity is answered (for the whole team)
   const rd = sheet_(ss, SHEETS.REDO);
   if (rd.getLastRow() > 1) rd.getRange(2, 1, rd.getLastRow() - 1, 6).getValues().forEach(function (x, i) {
-    if (String(x[1]).trim().toLowerCase() === who.email && String(x[3]) === act && String(x[5]).toUpperCase() === 'OPEN') rd.getRange(i + 2, 6, 1, 2).setValues([['DONE', now]]);
+    if (answered.indexOf(String(x[1]).trim().toLowerCase()) >= 0 && String(x[3]) === act && String(x[5]).toUpperCase() === 'OPEN') rd.getRange(i + 2, 6, 1, 2).setValues([['DONE', now]]);
   });
+  if (team) syncTeam_(ss, answered); // also gives this member the team results that waited for their own task
   forgetSubs_(who.email);
   log_(ss, who.email, 'Submitted', act + ' attempt ' + (prev + 1) + ': ' + score + ' / ' + max + (late ? ' (late)' : ''));
-  return { attempt: prev + 1, ts: now.getTime(), late: late, subs: mySubs_(ss, who.email) };
+  return { attempt: prev + 1, ts: now.getTime(), late: late, team: team ? team.team : '', mates: mates.length, subs: mySubs_(ss, who.email) };
 }
 
 /** A trainee's name and seat: the Roster first, else the Progress tab. known = listed in either. */
@@ -443,7 +549,7 @@ function board_(ss, req) {
   const redo = [];
   const ro = redoOpen_(ss);
   Object.keys(ro).forEach(function (e) { Object.keys(ro[e]).forEach(function (a) { redo.push({ email: e, act: a, note: ro[e][a].note, at: ro[e][a].at }); }); });
-  return { trainees: rep.trainees, openDays: rep.openDays, shareDays: getSettings_(ss).shareDays, generated: rep.generated, subs: subs, redo: redo, presence: presence_(), copies: copies_(ss) };
+  return { trainees: rep.trainees, openDays: rep.openDays, shareDays: getSettings_(ss).shareDays, generated: rep.generated, subs: subs, redo: redo, teamProject: getSettings_(ss).teamProject, own: Object.keys(own_(subsRows_(ss))), presence: presence_(), copies: copies_(ss) };
 }
 
 // ------------------------------------------------------------------ monitoring: one trainee's live work, and everyone's dated activity log
@@ -536,16 +642,19 @@ function submission_(ss, req) {
   const list = subsRows_(ss).filter(function (x) { return x.email === email && x.act === act; });
   if (!list.length) throw new Error('No submission yet.');
   const pick = list[Math.min(list.length, Math.max(1, Number(req.attempt) || list.length)) - 1];
-  const sh = sheet_(ss, SHEETS.SUBS);
+  const sh = sheet_(ss, SHEETS.SUBS), all = subsRows_(ss);
+  // a linked row of a team project carries no work of its own: show the work the teammate submitted, on that teammate's seat
+  const src = pick.by ? all.filter(function (x) { return x.email === pick.by && x.act === act && x.attempt === pick.byAttempt && !x.by; })[0] || pick : pick;
+  const last = latest_(all), linked = Object.keys(last).map(function (k) { return last[k]; }).filter(function (x) { return x.act === act && x.by === src.email && x.byAttempt === src.attempt; });
   const width = sh.getLastColumn();
-  const cells = width > SUBS_LIGHT ? sh.getRange(pick.row, SUBS_LIGHT + 1, 1, width - SUBS_LIGHT).getValues()[0].map(String) : [];
+  const cells = width > SUBS_LIGHT ? sh.getRange(src.row, SUBS_LIGHT + 1, 1, width - SUBS_LIGHT).getValues()[0].map(String) : [];
   let payload = null;
   try { payload = JSON.parse(cells.join('') || 'null'); } catch (e) { payload = null; }
   const ro = (redoOpen_(ss)[email] || {})[act] || null;
   return {
     history: list.map(function (x) { return { attempt: x.attempt, ts: x.ts, score: x.score, max: x.max, verdict: x.verdict, feedback: x.feedback, gradedAt: x.gradedAt, late: x.late, manual: !!x.manual }; }),
-    attempt: pick.attempt, latest: pick === list[list.length - 1], email: email, name: pick.name, seat: pick.seat, day: pick.day, act: act, title: pick.title,
-    payload: payload, redo: ro,
+    attempt: pick.attempt, latest: pick === list[list.length - 1], email: email, name: pick.name, seat: src.seat, day: pick.day, act: act, title: pick.title,
+    payload: payload, redo: ro, by: pick.by || '', byName: pick.byName || '', set: !!pick.set, mates: pick.by ? [] : linked.map(function (x) { return x.name; }),
     copies: copies_(ss).filter(function (c) { return c.email === email && c.act === act; }),
   };
 }
@@ -561,6 +670,9 @@ function grade_(ss, req) {
   const pick = list[Math.min(list.length, Math.max(1, Number(req.attempt) || list.length)) - 1];
   const fb = String(req.feedback || '').slice(0, 2000);
   sheet_(ss, SHEETS.SUBS).getRange(pick.row, 11, 1, 3).setValues([[verdict, fb ? txt_(fb) : '', verdict || fb ? new Date() : '']]);
+  // a linked row: this result is for this member only ("Not graded" = follow the team again)
+  if (pick.by) sheet_(ss, SHEETS.SUBS).getRange(pick.row, 14, 1, 1).setValues([['TEAM' + (verdict ? '-SET' : '') + ' ' + pick.by + ' ' + pick.byAttempt]]);
+  syncTeam_(ss, teamGroup_(ss, email, act), who.email);
   forgetSubs_(email);
   log_(ss, who.email, 'Graded', email + ' ' + act + ' attempt ' + pick.attempt + ': ' + (verdict || '-'));
   return { attempt: pick.attempt, verdict: verdict, feedback: fb };
@@ -584,7 +696,7 @@ function gradeDay_(ss, req) {
   acts.forEach(function (a) {
     const act = String(a.act), x = last[email + '|' + act];
     if (x && x.verdict === 'C') return;
-    if (x) sh.getRange(x.row, 11, 1, 3).setValues([[ 'C', x.feedback ? txt_(x.feedback) : '', now ]]);
+    if (x) sh.getRange(x.row, 11, 1, 4).setValues([[ 'C', x.feedback ? txt_(x.feedback) : '', now, x.by ? 'TEAM-SET ' + x.by + ' ' + x.byAttempt : x.manual ? 'MANUAL' : x.late ? 'YES' : '' ]]);
     else add.push([now, email, txt_(ns.name || email), ns.seat || '', day, txt_(act), txt_(String(a.title || act).slice(0, 120)), 1, 0, 0,
       'C', txt_('Marked Competent by the trainer (no submission).'), now, '']);
     marked++;
@@ -596,6 +708,7 @@ function gradeDay_(ss, req) {
   if (rd.getLastRow() > 1) rd.getRange(2, 1, rd.getLastRow() - 1, 6).getValues().forEach(function (x, i) {
     if (String(x[1]).trim().toLowerCase() === email && ids.indexOf(String(x[3])) >= 0 && String(x[5]).toUpperCase() === 'OPEN') rd.getRange(i + 2, 6, 1, 2).setValues([['CANCELLED', now]]);
   });
+  if (day === TEAM_DAY) ids.forEach(function (a) { const g = teamGroup_(ss, email, a); if (g.length > 1) syncTeam_(ss, g, who.email); });
   forgetSubs_(email);
   const fresh = latest_(subsRows_(ss).filter(function (x) { return x.email === email && ids.indexOf(x.act) >= 0; }));
   return { marked: marked, subs: ids.filter(function (id) { return fresh[email + '|' + id]; }).map(function (id) { return Object.assign({ email: email }, pub_(fresh[email + '|' + id])); }) };
@@ -644,6 +757,7 @@ function submitFor_(ss, req) {
   if (rd.getLastRow() > 1) rd.getRange(2, 1, rd.getLastRow() - 1, 6).getValues().forEach(function (x, i) {
     if (String(x[1]).trim().toLowerCase() === email && ids.indexOf(String(x[3])) >= 0 && String(x[5]).toUpperCase() === 'OPEN') rd.getRange(i + 2, 6, 1, 2).setValues([['DONE', now]]);
   });
+  if (day === TEAM_DAY && getSettings_(ss).teamProject) fillTeams_(ss);
   forgetSubs_(email);
   const fresh = latest_(subsRows_(ss).filter(function (x) { return x.email === email && ids.indexOf(x.act) >= 0; }));
   return { submitted: ids.length, subs: ids.map(function (id) { return Object.assign({ email: email }, pub_(fresh[email + '|' + id])); }) };
@@ -654,13 +768,15 @@ function redo_(ss, req) {
   const who = trainerOnly_(ss, req);
   const email = String(req.email || '').trim().toLowerCase(), act = String(req.act || '');
   if (!email || !ACT_ID.test(act)) throw new Error('Unknown activity.');
-  const sh = sheet_(ss, SHEETS.REDO), now = new Date();
+  const sh = sheet_(ss, SHEETS.REDO), now = new Date(), group = teamGroup_(ss, email, act); // team project: the whole team
   if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 6).getValues().forEach(function (x, i) {
-    if (String(x[1]).trim().toLowerCase() === email && String(x[3]) === act && String(x[5]).toUpperCase() === 'OPEN') sh.getRange(i + 2, 6, 1, 2).setValues([['CANCELLED', now]]);
+    if (group.indexOf(String(x[1]).trim().toLowerCase()) >= 0 && String(x[3]) === act && String(x[5]).toUpperCase() === 'OPEN') sh.getRange(i + 2, 6, 1, 2).setValues([['CANCELLED', now]]);
   });
-  if (!req.cancel) sh.getRange(sh.getLastRow() + 1, 1, 1, 7).setValues([[now, email, Number(act.replace(/^d(\d+)-.*$/, '$1')), txt_(act), txt_(String(req.note || '').slice(0, 1000)), 'OPEN', '']]);
-  forgetSubs_(email);
-  log_(ss, who.email, req.cancel ? 'Redo cancelled' : 'Returned for redo', email + ' ' + act);
+  group.forEach(function (e) {
+    if (!req.cancel) sh.getRange(sh.getLastRow() + 1, 1, 1, 7).setValues([[now, e, Number(act.replace(/^d(\d+)-.*$/, '$1')), txt_(act), txt_(String(req.note || '').slice(0, 1000)), 'OPEN', '']]);
+    forgetSubs_(e);
+    log_(ss, who.email, req.cancel ? 'Redo cancelled' : 'Returned for redo', e + ' ' + act);
+  });
   return { redo: !req.cancel };
 }
 
@@ -949,6 +1065,7 @@ function teamSet_(ss, req) {
   });
   CacheService.getScriptCache().remove('ROSTER');
   bump_('TEAM_SEQ');
+  if (getSettings_(ss).teamProject) fillTeams_(ss); // a new member gets what the team already submitted
   log_(ss, who.email, 'Teams changed', list.map(function (c) { return c.email + ' > ' + (c.team || '(no team)'); }).join('; ').slice(0, 45000));
   return { changed: list.length, teams: teamNames_(ss) };
 }
@@ -1243,6 +1360,7 @@ function getSettings_(ss) {
     openDays: open ? days(od) : [],
     assess: !open ? false : { YES: true, NO: false }[String(m['Assessment Active'] || '').trim().toUpperCase()] === undefined ? null : String(m['Assessment Active']).trim().toUpperCase() === 'YES',
     shareDays: days(m['Answer Sharing']),
+    teamProject: String(m['Assessment Team Project'] || '').trim().toUpperCase() === 'YES',
     examUrl: String(m['Post-Test Sheet URL'] || '').trim(),
     requireRoster: String(m['Require Roster'] || 'NO').trim().toUpperCase() === 'YES',
     trainers: String(m['Trainer Emails'] || '').split(',').map(function (x) { return x.trim().toLowerCase(); }).filter(String),
