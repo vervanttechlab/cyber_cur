@@ -38,14 +38,15 @@ python -X utf8 -I docgen.py live8          # DayNN_Live_Demo_Script.docx
 
 ## Layout and conventions
 
-- `Day_NN_<Topic>/`: one folder per training day. Days 01–09 are built. Folders for Days 10–15 don't exist yet. Days 5–10 map onto CS-ICT251101 Elements 1–5:
+- `Day_NN_<Topic>/`: one folder per training day. Days 01–10 are built. Folders for Days 11–15 don't exist yet. Days 5–9 map onto CS-ICT251101 Elements 1–5:
   - Day 5 = Element 1, PC 1.1–1.3
   - Day 6 = PC 1.4–1.5
   - Day 7 = Element 2
   - Day 8 = Element 3
   - Day 9 = Element 4
-  - Day 10 = Element 5 (alert reporting)
-  - Days 11–14 cover CS-ICT251102, and Day 15 is the integrated simulation.
+  - Day 10 = Institutional Assessment of Elements 1–4 (six guided tasks, no videos, no presentation)
+  - Days 11–15 = Capstone: Day 11 Element 5 (alert reporting), Days 12–14 CS-ICT251102, Day 15 final report and post-test.
+- **Assessment missions** (`assess: true`, `lab/src/missions/day10.ts`): trainees see "N of M answers filled in", never marks or scores, and cannot share answers; trainers see the marks (`hidden()` in `main.ts`). All evidence is per seat (`src/hosts/day10seat.ts`). The assessor guide and its generator are in `lab/trainer/` (git-ignored).
 - **The official TESDA CS PDF is in `_reference/`.** Element, Performance Criteria, Range of Variables and Required Knowledge numbering must come from it and stay consistent across a day's prompt, handout and activities.
 - A built day folder holds:
   - `DayNN_Presentation_Prompt.txt`, with a fixed template: SESSION DETAILS, LEARNING OBJECTIVES, HARD RULES (exactly 15 slides, ≤5 bullets, ≤12 words per bullet, 80–150-word notes, Philippine examples, `[verify latest figure]` instead of invented statistics, no malicious code), VISUAL DESIGN (navy `#1F3864`, blue `#2E75B6`, amber `#BF8F00`, green `#548235`, footer `Cyber Threat Monitoring Level I | Day N`), the outline, and OUTPUT FORMAT. New days copy the previous day's file and replace SESSION DETAILS, objectives and outline.

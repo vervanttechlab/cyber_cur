@@ -1,0 +1,10 @@
+ESCALATION RECORD  (BSC-SOC)
+Escalated to ........: (the authority named by the rule)
+Rule ................: (E1, E2, E3 or E4)
+Computer and tier ...:
+What failed .........: (event ID and detail from the scan log)
+Impact ..............: (what is still at risk?)
+What is needed ......: (the decision or action you need from them)
+Time called .........:
+Response time .......:
+Follow up at ........: (time called + response time)

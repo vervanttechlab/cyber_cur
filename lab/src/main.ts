@@ -15,6 +15,7 @@ import { DAY6 } from './missions/day06';
 import { DAY7 } from './missions/day07';
 import { DAY8 } from './missions/day08';
 import { DAY9 } from './missions/day09';
+import { DAY10 } from './missions/day10';
 import './missions/practice34';
 import { WORKSPACE } from './missions/workspace';
 import type { ScenarioPack } from './missions/types';
@@ -37,7 +38,7 @@ import { monitorHtml, pickMission, type TraineeDetail, type MonitorView } from '
 import { BATCH, BATCHES, switchBatch, key as batchKey } from './ui/batch';
 import { activityLogCsv, accomplishmentsCsv, FILTERS, type ClassLog } from './ui/activity';
 
-const PACKS: ScenarioPack[] = [DAY2, DAY3, DAY4, DAY5, DAY6, DAY7, DAY8, DAY9, WORKSPACE];
+const PACKS: ScenarioPack[] = [DAY2, DAY3, DAY4, DAY5, DAY6, DAY7, DAY8, DAY9, DAY10, WORKSPACE];
 const ALL = PACKS.flatMap((p) => p.missions);
 const DAYS = PACKS.filter((p) => p.day > 0);
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -124,6 +125,13 @@ function dayDone(day: number): boolean { const p = packOf(day); return !!p && p.
 function latestDay(): number {
   const worked = DAYS.filter((p) => p.missions.some((m) => isActivity(m) && ((st.done[m.id] ?? []).length || (m.worksheet && st.checked?.[m.worksheet.id]))));
   return (worked.length ? worked[worked.length - 1] : DAYS[0]).day;
+}
+/** An assessment activity: the trainee is never shown which answers are right. Trainers see everything. */
+const hidden = (m: Mission) => !!m.assess && !isTrainer();
+/** "12 of 17 answers filled in" for an assessment worksheet. */
+function answered(m: Mission): string {
+  const ws = m.worksheet!, p = autoScore(ws, st.ws[ws.id] ?? {}, { facts, hosts });
+  return `${Object.keys(p.verdicts).filter((k) => (st.ws[ws.id]?.[k] ?? '').trim()).length} of ${p.max} answers filled in`;
 }
 /** Checked score of an activity's worksheet (after "Check my answers"), or null. */
 function score(m: Mission): { ok: number; total: number } | null {
@@ -317,7 +325,7 @@ window.addEventListener('hashchange', onRoute);
 
 function pageCtx(): PageCtx {
   return { packs: PACKS.filter((p) => p.day > 0), st, lessons: LESSONS, activityOpen, gateReason, activityDone,
-    openToday: (d) => !!gateDays?.includes(d), score, sub: (m) => mySubs?.latest[m.id], redo: (m) => mySubs?.redo[m.id], trainer: isTrainer(), cls };
+    openToday: (d) => !!gateDays?.includes(d), score: (m) => (hidden(m) ? null : score(m)), sub: (m) => mySubs?.latest[m.id], redo: (m) => mySubs?.redo[m.id], trainer: isTrainer(), cls };
 }
 
 function renderAll() {
@@ -403,9 +411,10 @@ function renderMissions() {
     ${foldersLine(m) ? `<p class="files-line">${code(foldersLine(m))}</p>` : ''}
     ${trainerNote(m)}
     ${fin ? '<p class="note good">✓ Finished: every step done and the worksheet checked.</p>' : ''}
+    ${m.assess ? '<p class="note info"><b>Assessment.</b> Work alone. Each step tells you what you should see. Your trainer checks the answers, so the lab does not mark them right or wrong.</p>' : ''}
     <h3>Steps · ${(st.done[m.id] ?? []).length}/${m.steps.length} done</h3>
     <ol class="steps">${m.steps.map((s) => stepHtml(m, s.id)).join('')}</ol>
-    ${isActivity(m) && m.worksheet ? '<p class="small muted">When the steps are done, fill in the worksheet in the <b>Lab Notebook</b> and press <b>Check my answers</b>.</p>' : ''}
+    ${isActivity(m) && m.worksheet ? '<p class="small muted">When the steps are done, fill in the worksheet in the <b>Lab Notebook</b> and press <b>' + (m.assess ? 'Save and check for blanks' : 'Check my answers') + '</b>.</p>' : ''}
     ${m.kind === 'practice' ? `<p class="small muted">Then do the activities of <a href="#/day/${P.day}">Day ${P.day}</a> on your own hosts.</p>` : ''}`;
   $('missions').querySelectorAll<HTMLButtonElement>('button[data-hint]').forEach((b) => b.onclick = () => { b.parentElement!.querySelector('.hint')!.classList.toggle('show'); });
   $('missions').querySelectorAll<HTMLButtonElement>('button[data-manual]').forEach((b) => b.onclick = () => {
@@ -578,12 +587,13 @@ function renderStatusbar() {
   const m = mission();
   const ws = m.kind === 'workspace';
   $('btn-check').hidden = ws || !m.worksheet;
+  $('btn-check').textContent = m.assess ? 'Save and check for blanks' : 'Check my answers';
   $('btn-export').hidden = ws; $('btn-print').hidden = ws;
   const d = (st.done[m.id] ?? []).length;
   const sc = score(m);
-  const parts = ws ? ['Workspace · nothing here is saved to a notebook'] : [`${d}/${m.steps.length} steps`, ...(sc ? [`${sc.ok}/${sc.total} answers correct`] : []), ...(isActivity(m) && activityDone(m) ? ['Finished'] : [])];
+  const parts = ws ? ['Workspace · nothing here is saved to a notebook'] : [`${d}/${m.steps.length} steps`, ...(hidden(m) ? [answered(m)] : sc ? [`${sc.ok}/${sc.total} answers correct`] : []), ...(isActivity(m) && activityDone(m) ? ['Finished'] : [])];
   const sub = mySubs?.latest[m.id];
-  if (sub && isActivity(m)) parts.push(`Submitted ${sub.score}/${sub.max} (attempt ${sub.attempt})${sub.verdict ? ` · ${verdictLabel(sub.verdict)}` : ''}`);
+  if (sub && isActivity(m)) parts.push(`Submitted${hidden(m) ? '' : ` ${sub.score}/${sub.max}`} (attempt ${sub.attempt})${sub.verdict ? ` · ${verdictLabel(sub.verdict)}` : ''}`);
   if (lastSync.kind !== 'off') parts.push(lastSync.text);
   $('sb-left').textContent = parts.join(' · ');
   // Submit: activities, signed in online, and the server knows submissions (an older Code.gs does not)
@@ -598,7 +608,7 @@ function regrade() {
   for (const m of ALL) if (m.worksheet?.grade) grades[m.worksheet.id] = m.worksheet.grade(st.ws[m.worksheet.id] ?? {}, { facts, hosts });
 }
 
-function worksheetHtml(ws: Worksheet, show: boolean): string {
+function worksheetHtml(ws: Worksheet, show: boolean, filled = ''): string {
   const vals = st.ws[ws.id] ?? {};
   const g = show ? grades[ws.id] ?? {} : {};
   const mark = (k: string) => (g[k] ? `<span class="mark ${g[k].ok ? 'ok' : 'no'}" title="${esc(g[k].hint ?? '')}">${g[k].ok ? '✓' : '✗'}</span>` : '');
@@ -618,7 +628,7 @@ function worksheetHtml(ws: Worksheet, show: boolean): string {
   for (const f of ws.fields ?? []) fld += `<label class="field">${esc(f.label)}${input(f.id, f.kind, f.options, f.placeholder)}${mark(f.id)}</label>`;
   h += ws.fieldsFirst ? fld + tbl : tbl + fld;
   const found = g._found;
-  h += `<div class="ws-actions">${show ? summary(g) : '<span class="small muted">Press <b>Check my answers</b> (bottom right) to check this worksheet.</span>'}</div>${found ? `<p class="found ${found.ok ? 'ok' : ''}">${esc(found.hint ?? '')}</p>` : ''}`;
+  h += `<div class="ws-actions">${show ? summary(g) : filled ? `<span class="score">${filled}</span>` : '<span class="small muted">Press <b>Check my answers</b> (bottom right) to check this worksheet.</span>'}</div>${found ? `<p class="found ${found.ok ? 'ok' : ''}">${esc(found.hint ?? '')}</p>` : ''}`;
   return h;
 }
 
@@ -643,7 +653,7 @@ function renderNotebook() {
   if (nbTab === 'ws') {
     if (!m.worksheet) { body.innerHTML = `<p class="muted">This practice mission has no worksheet. Follow the steps, compare your screen with the video, and pin useful outputs as evidence.</p><p class="muted">Every activity has its worksheet here.</p>`; return; }
     const ws = m.worksheet;
-    body.innerHTML = `<div id="teambar"></div>` + worksheetHtml(ws, !!showMarks[ws.id]);
+    body.innerHTML = `<div id="teambar"></div>` + worksheetHtml(ws, !!showMarks[ws.id] && !hidden(m), hidden(m) ? answered(m) : '');
     renderTeamBar();
     body.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>('[data-k]').forEach((el) => {
       const upd = () => { (st.ws[ws.id] ??= {})[el.dataset.k!] = el.value; save(st); };
@@ -676,6 +686,10 @@ $('btn-check').onclick = () => {
     if (sc) st.checks = [...(st.checks ?? []), { mission: m.id, at: Date.now(), ok: sc.ok, total: sc.total }].slice(-100);
   }
   save(st); nbTab = 'ws'; showPane('nb'); renderNotebook(); renderMissions(); renderStatusbar();
+  if (hidden(m)) {
+    const left = m.steps.length - (st.done[m.id] ?? []).length;
+    return toast(`Saved: ${answered(m)}.${left ? ` ${left} step(s) not done yet.` : ''} When nothing is blank, press <b>Submit</b>.`);
+  }
   if (daysDone() > before) { renderChrome(); toast(`🎉 Day ${m.day} finished: every activity done!`); }
   else if (activityDone(m)) toast(`✓ ${esc(m.title)} finished.`);
   else if (!st.checked?.[ws.id]) toast('Fill in some answers first, then check.');
@@ -759,7 +773,7 @@ function toast(html: string) {
   clearTimeout(toastTimer); toastTimer = window.setTimeout(() => t.classList.remove('show'), 5200);
 }
 
-function exportHtml(day: number) { regrade(); const p = packOf(day)!; return notebookHtml(st, day, p.missions, (m) => (m.worksheet ? grades[m.worksheet.id] ?? {} : {})); }
+function exportHtml(day: number) { regrade(); const p = packOf(day)!; return notebookHtml(st, day, p.missions, (m) => (m.worksheet && !hidden(m) ? grades[m.worksheet.id] ?? {} : {})); }
 function exportNotebook(day: number) { download(`Day${String(day).padStart(2, '0')}_Lab_Notebook_${st.name.replace(/[^\w]+/g, '_')}_Seat${String(st.seat).padStart(2, '0')}.doc`, exportHtml(day)); }
 
 $('btn-pin-last').onclick = () => { const t = terms.get(activeHost); if (t) pin(t.lastOutput, t.lastLine); };
@@ -812,7 +826,7 @@ function trainerNote(m: Mission): string {
   const redo = mySubs?.redo[m.id], sub = mySubs?.latest[m.id];
   if (redo) return `<p class="note"><b>↩ Returned by your trainer for redo.</b> ${esc(redo.note)}<br>Fix it, then press <b>Submit again</b>.</p>`;
   if (sub && (sub.verdict || sub.feedback)) return `<p class="note ${sub.verdict === 'C' ? 'good' : ''}"><b>${sub.verdict ? verdictLabel(sub.verdict) : 'Trainer feedback'}</b>${sub.feedback ? `: ${esc(sub.feedback)}` : ''}</p>`;
-  if (sub) return `<p class="note info">✓ Submitted ${esc(when(sub.ts))} (attempt ${sub.attempt}, ${sub.score}/${sub.max}). Waiting for your trainer.</p>`;
+  if (sub) return `<p class="note info">✓ Submitted ${esc(when(sub.ts))} (attempt ${sub.attempt}${hidden(m) ? '' : `, ${sub.score}/${sub.max}`}). Waiting for your trainer.</p>`;
   return '';
 }
 
@@ -828,7 +842,7 @@ function openSubmit() {
   dlg.innerHTML = `<form class="sform" method="dialog"><div class="kicker">Turn in to your trainer</div><h2>Submit ${esc(m.title.replace(/ · .*/, ''))}?</h2>
     ${redo ? `<p class="note">Your trainer asked for a redo: ${esc(redo.note)}</p>` : ''}
     <table class="ptable"><tbody>
-      <tr><td>Answers the lab checked</td><td><b>${p.auto} / ${p.max}</b> correct</td></tr>
+      ${hidden(m) ? `<tr><td>Answers filled in</td><td><b>${p.max - empty} / ${p.max}</b></td></tr>` : `<tr><td>Answers the lab checked</td><td><b>${p.auto} / ${p.max}</b> correct</td></tr>`}
       <tr><td>Steps done</td><td>${p.steps.length} / ${p.stepsTotal}</td></tr>
       <tr><td>Evidence pinned</td><td>${p.evidence.length}</td></tr>
       <tr><td>Commands recorded</td><td>${p.log.length}</td></tr></tbody></table>
@@ -845,7 +859,7 @@ function openSubmit() {
       const acts = pack().missions.filter(isActivity);
       const next = acts.slice(acts.indexOf(m) + 1).find((x) => !mySubs?.latest[x.id]);
       dlg.innerHTML = `<div class="sform"><div class="kicker">Activity submitted</div><h2>✓ ${esc(m.title.replace(/ · .*/, ''))} is with your trainer</h2>
-        <p>Attempt ${r.attempt} · auto-checked score <b>${p.auto} / ${p.max}</b>${r.late ? ' · sent while the Activities were closed (marked late)' : ''}.</p>
+        <p>Attempt ${r.attempt}${hidden(m) ? '' : ` · auto-checked score <b>${p.auto} / ${p.max}</b>`}${r.late ? ' · sent while the Activities were closed (marked late)' : ''}.</p>
         <p class="small muted">Your trainer's verdict and feedback appear here in the lab (Day page and My progress).</p>
         <div class="btnrow">${next ? `<a class="btn primary" href="#/m/${next.id}" data-close>Next: ${esc(next.title.replace(/ · .*/, ''))} ›</a>` : ''}<a class="btn ${next ? '' : 'primary'}" href="#/day/${m.day}" data-close>Back to Day ${m.day}</a><button class="btn quiet" data-close>Stay here</button></div></div>`;
       dlg.querySelectorAll<HTMLElement>('[data-close]').forEach((x) => x.addEventListener('click', () => dlg.close()));
@@ -1055,6 +1069,7 @@ function renderTeamBar() {
   if (!el) return;
   const m = mission();
   const info = social.info();
+  if (m.assess && isActivity(m) && !isTrainer()) { el.className = 'teambar off'; el.textContent = 'Answer sharing is off: this is an individual assessment.'; return; }
   if (!onWork() || !isActivity(m) || !m.worksheet || !info || !info.team || isTrainer()) { el.className = ''; el.innerHTML = ''; return; }
   if (!info.shareDays.includes(m.day)) {
     el.className = 'teambar off';
@@ -1132,7 +1147,7 @@ const dlgBusy = () => ['board-dlg', 'submit-dlg', 'video-dlg', 'menu-dlg', 'repo
 let offering = false;
 /** Teammates' shares of this activity whose fill-in offer I have not answered yet (empty when I cannot copy now). */
 function pendingShares(m: Mission): Share[] {
-  if (!st?.token || isTrainer() || !isActivity(m) || !m.worksheet || !activityOpen(m.day)) return [];
+  if (!st?.token || isTrainer() || !isActivity(m) || m.assess || !m.worksheet || !activityOpen(m.day)) return [];
   const info = social.info();
   if (!info?.team || !info.shareDays.includes(m.day)) return [];
   const done = offersDone();

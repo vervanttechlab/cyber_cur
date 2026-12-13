@@ -187,3 +187,13 @@ export const DAY3_DEMO: Record<string, string> = {
 export const DAY4_DEMO: Record<string, string> = {
   'demo_alerts.csv': lf(d4Alerts), 'demo_firewall.log': lf(d4Fw), 'demo_security_events.csv': lf(d4Ev),
 };
+
+// ---------------------------------------------------------------- Day 10 shared files (the evidence itself is generated per seat: day10seat.ts)
+import d10Sop from '@curriculum/Day_10_Institutional_Assessment/assets/soc_sop.txt?raw';
+import d10Inv from '@curriculum/Day_10_Institutional_Assessment/assets/asset_inventory.csv?raw';
+import d10Ticket from '@curriculum/Day_10_Institutional_Assessment/assets/ticket_template.txt?raw';
+import d10Esc from '@curriculum/Day_10_Institutional_Assessment/assets/escalation_template.txt?raw';
+
+export const DAY10_FILES: Record<string, string> = {
+  'soc_sop.txt': lf(d10Sop), 'asset_inventory.csv': lf(d10Inv), 'ticket_template.txt': lf(d10Ticket), 'escalation_template.txt': lf(d10Esc),
+};

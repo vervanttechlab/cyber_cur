@@ -1,0 +1,9 @@
+INCIDENT TICKET  (BSC-SOC)
+Alert ID ............:
+Affected computer ...:
+Tier ................:
+Threat level ........:
+Priority ............:
+What happened .......: (facts and evidence from the alert details)
+Action needed now ...:
+Write only the personal data the case needs (RA 10173). Never a password.

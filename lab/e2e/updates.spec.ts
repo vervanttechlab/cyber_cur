@@ -59,7 +59,7 @@ test('a returning trainee who missed an update sees What\'s new once; the menu s
   await page.reload();
   const dlg = page.locator('#update-dlg');
   await expect(dlg).toContainText("What's new in the lab", { timeout: 10000 });
-  await expect(dlg).toContainText('Team rooms');
+  await expect(dlg).toContainText('Institutional Assessment'); // the newest entry of whatsnew.json
   await dlg.getByRole('button', { name: 'OK' }).click();
   await page.reload();
   await expect(page.locator('#who')).toContainText('Nora Cruz');

@@ -1,0 +1,9 @@
+host,role,department,tier,stakeholder,directory_phone
+CORE-01,Core savings server,IT,1,Elena Cruz,local 2001
+WEB-01,Member website,IT,1,Paolo Garcia,local 2002
+FS-01,File server,IT,1,Elena Cruz,local 2001
+TELLER-PC-02,Teller workstation,Operations,2,Joy Ramos,local 2110
+LOAN-PC-04,Loans workstation,Loans,2,Mark Santos,local 2120
+HR-LT-03,HR laptop,HR,2,Liza Aquino,local 2130
+MKT-PC-05,Marketing workstation,Marketing,2,Dennis Tan,local 2140
+TEST-PC-01,Isolated test PC,IT,3,Paolo Garcia,local 2002

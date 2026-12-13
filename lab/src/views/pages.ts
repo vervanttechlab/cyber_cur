@@ -45,7 +45,7 @@ function actStatus(c: PageCtx, m: Mission): string {
   }
   const sub = c.sub(m), redo = c.redo(m);
   if (redo) return '<span class="tag warn">REDO</span><span>Your trainer returned it: fix it and submit again</span>';
-  if (sub) return `<span class="tag good">SUBMITTED</span><span>${sub.score}/${sub.max}</span>${sub.verdict ? `<span class="tag ${sub.verdict === 'C' ? 'good' : 'bad'}">${verdictLabel(sub.verdict)}</span>` : '<span class="muted">waiting for trainer</span>'}`;
+  if (sub) return `<span class="tag good">SUBMITTED</span>${m.assess ? '' : `<span>${sub.score}/${sub.max}</span>`}${sub.verdict ? `<span class="tag ${sub.verdict === 'C' ? 'good' : 'bad'}">${verdictLabel(sub.verdict)}</span>` : '<span class="muted">waiting for trainer</span>'}`;
   if (!c.activityOpen(m.day)) return '<span class="tag">CLOSED</span><span class="muted">Opens when your trainer starts it</span>';
   const sc = c.score(m);
   if (c.activityDone(m)) return `<span class="tag good">FINISHED</span>${sc ? `<span>${sc.ok}/${sc.total} correct</span>` : ''}`;
@@ -95,6 +95,7 @@ export function dayHtml(c: PageCtx, day: number): string {
   const prac = p.missions.filter((m) => m.kind === 'practice');
   const fin = acts.filter((m) => c.activityDone(m)).length;
   const closed = acts.length > 0 && !c.activityOpen(day);
+  const assess = acts.some((m) => m.assess);
   const head = `<div class="listhead actsrow"><div>No.</div><div>Activity</div><div class="c-mode">Mode</div><div class="c-min">Time</div><div>Status</div><div></div></div>`;
   const actRows = acts.map((m) => {
     const open = c.activityOpen(m.day);
@@ -122,7 +123,7 @@ export function dayHtml(c: PageCtx, day: number): string {
     ${prac.length ? `<div class="label">Practice the demos · on the demo hosts</div><div class="list">${pracRows}</div>` : ''}
     <div class="label">Activities · on your own hosts</div>
     ${closed ? `<p class="gate-note">🔒 ${esc(c.gateReason(day))}</p>` : ''}
-    ${c.trainer ? '' : `<p class="small muted" style="margin:6px auto">An activity is finished when every step is done and you have pressed <b>Check my answers</b>. Then press <b>Submit</b> to turn it in to your trainer (you can submit again; the latest counts).</p>`}
+    ${c.trainer ? '' : `<p class="small muted" style="margin:6px auto">${assess ? 'This is your <b>Institutional Assessment</b>. Read the lesson first, then do the tasks in order, alone. In each task: do the steps, fill in the worksheet, press <b>Save and check for blanks</b>, then <b>Submit</b>. Your trainer checks your work and gives the result.' : 'An activity is finished when every step is done and you have pressed <b>Check my answers</b>. Then press <b>Submit</b> to turn it in to your trainer (you can submit again; the latest counts).'}</p>`}
     ${head}<div class="list">${actRows}</div>`;
 }
 
@@ -155,7 +156,7 @@ export function filesHtml(c: PageCtx, day: number): string {
     <div class="panel panel-pad"><p>The activity files are already inside your lab hosts. Open them from the terminal:</p>
       <p>Ubuntu: <code>ls ~/day${day}</code> then <code>cat ~/day${day}/&lt;file&gt;</code></p>
       <p>Windows PowerShell: <code>Get-ChildItem day${day}</code> then <code>Get-Content day${day}\\&lt;file&gt;</code></p>
-      <p class="small muted">Practice missions use the demo folders (<code>~/demo${day}</code>, <code>demo${day}\\</code>).</p></div>`;
+      ${p.missions.some((m) => m.kind === 'practice') ? `<p class="small muted">Practice missions use the demo folders (<code>~/demo${day}</code>, <code>demo${day}\\</code>).</p>` : ''}</div>`;
 }
 
 export function progressHtml(c: PageCtx): string {
@@ -166,7 +167,7 @@ export function progressHtml(c: PageCtx): string {
       return `<tr>${i === 0 ? `<td rowspan="${acts.length}"><a href="#/day/${p.day}"><b>Day ${p.day}</b></a><div class="small muted">${esc(dayTitle(p))}</div></td>` : ''}
         <td>${c.activityOpen(p.day) ? `<a href="${missionHref(m)}">${esc(m.title)}</a>` : esc(m.title)}</td>
         <td>${stepsDone(c.st, m)}/${m.steps.length}</td><td>${sc ? `${sc.ok}/${sc.total}` : '–'}</td>
-        <td>${(() => { const s = c.sub(m), r = c.redo(m); return r ? `<span class="tag warn">REDO</span> <span class="small">${esc(r.note)}</span>` : s ? `${s.score}/${s.max} · ${esc(when(s.ts))}${s.verdict ? ` <span class="tag ${s.verdict === 'C' ? 'good' : 'bad'}">${verdictLabel(s.verdict)}</span>` : ''}${s.feedback ? `<div class="small">${esc(s.feedback)}</div>` : ''}` : '–'; })()}</td>
+        <td>${(() => { const s = c.sub(m), r = c.redo(m); return r ? `<span class="tag warn">REDO</span> <span class="small">${esc(r.note)}</span>` : s ? `${m.assess && !c.trainer ? '' : `${s.score}/${s.max} · `}${esc(when(s.ts))}${s.verdict ? ` <span class="tag ${s.verdict === 'C' ? 'good' : 'bad'}">${verdictLabel(s.verdict)}</span>` : ''}${s.feedback ? `<div class="small">${esc(s.feedback)}</div>` : ''}` : '–'; })()}</td>
         <td>${c.activityDone(m) ? '<span class="tag good">FINISHED</span>' : '<span class="tag">NOT FINISHED</span>'}</td></tr>`;
     }).join('');
   }).join('');

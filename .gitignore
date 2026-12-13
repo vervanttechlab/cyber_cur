@@ -20,3 +20,6 @@ lab/trainer/
 
 # python bytecode
 __pycache__/
+
+# Post-test question bank and answer key: this repo is public, so never commit it
+Post-Test_TRAINER_ONLY/

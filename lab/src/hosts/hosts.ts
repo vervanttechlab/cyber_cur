@@ -1,6 +1,7 @@
 // Lab hosts: the two demo hosts (identical to the Day 2 demo videos) and per-seat activity hosts.
 import type { Host, Proc, Sock } from '../shell/types';
-import { DAY2_ASSETS, DAY2_DEMO, DAY3_FILES, DAY4_FILES, DAY5_FILES, DAY6_FILES, DAY7_FILES, DAY8_FILES, DAY9_FILES, DAY3_DEMO, DAY4_DEMO, DAY5_DEMO, DAY6_DEMO, DAY7_DEMO, DAY8_DEMO, DAY9_DEMO, linuxSystemFiles } from './files';
+import { DAY2_ASSETS, DAY2_DEMO, DAY3_FILES, DAY4_FILES, DAY5_FILES, DAY6_FILES, DAY7_FILES, DAY8_FILES, DAY9_FILES, DAY10_FILES, DAY3_DEMO, DAY4_DEMO, DAY5_DEMO, DAY6_DEMO, DAY7_DEMO, DAY8_DEMO, DAY9_DEMO, linuxSystemFiles } from './files';
+import { day10Seat, type Day10Facts } from './day10seat';
 import { day9Seat, type Day9Facts } from './day9seat';
 import { day8Seat, plant, type Day8Facts } from './day8seat';
 import { day7Seat, applyDay7, type Day7Facts } from './day7seat';
@@ -19,6 +20,7 @@ const winFiles = (user: string) => ({
   ...put(DAY7_FILES, (n) => `C:\\Users\\${user}\\day7\\${n}`),
   ...put(DAY8_FILES, (n) => `C:\\Users\\${user}\\day8\\${n.replace(/\//g, '\\')}`),
   ...put(DAY9_FILES, (n) => `C:\\Users\\${user}\\day9\\${n}`),
+  ...put(DAY10_FILES, (n) => `C:\\Users\\${user}\\day10\\${n}`),
 });
 const linFiles = (user: string, demo: boolean) => ({
   ...put(DAY2_ASSETS, (n) => `/home/${user}/assets/${n}`),
@@ -37,6 +39,7 @@ const linFiles = (user: string, demo: boolean) => ({
   ...put(DAY7_FILES, (n) => `/home/${user}/day7/${n}`),
   ...put(DAY8_FILES, (n) => `/home/${user}/day8/${n}`),
   ...put(DAY9_FILES, (n) => `/home/${user}/day9/${n}`),
+  ...put(DAY10_FILES, (n) => `/home/${user}/day10/${n}`),
 });
 
 // ------------------------------------------------------------------ Windows building blocks
@@ -154,6 +157,7 @@ export interface SeatFacts {
   day7: Day7Facts;
   day8: Day8Facts;
   day9: Day9Facts;
+  day10: Day10Facts;
   win: { hostname: string; ip: string; gateway: string; listening: number; os: string; build: string; user: string; unexpected: SeatUnexpected };
   linux: { hostname: string; ip: string; gateway: string; listening: number; os: string; kernel: string; user: string; unexpected: SeatUnexpected };
 }
@@ -232,6 +236,7 @@ export function seatHosts(seat: number): { win: Host; linux: Host; facts: SeatFa
   const d7 = day7Seat(win, seat);
   const d8 = day8Seat(win, seat);
   const d9 = day9Seat(win, seat, d8);
+  const d10 = day10Seat(win, linuxHost, seat);
   const listenCount = (h: Host) => h.socks.filter((k) => k.proto === 'tcp' && k.state === 'LISTEN').length;
   const facts: SeatFacts = {
     seat,
@@ -241,6 +246,7 @@ export function seatHosts(seat: number): { win: Host; linux: Host; facts: SeatFa
     day7: d7,
     day8: d8,
     day9: d9,
+    day10: d10,
     win: { hostname: win.hostname, ip: wIp, gateway: win.gateway, listening: listenCount(win), os: wOs, build: wBuild.match(/Build (\d+)/)![1], user: wUser, unexpected: { port: wvSock.lport, proc: wvProc.name, pid: wvProc.pid, why: wvWhy } },
     linux: { hostname: linuxHost.hostname, ip: lIp, gateway: linuxHost.gateway, listening: listenCount(linuxHost), os: lOs, kernel, user: lUser, unexpected: { port: lvSock.lport, proc: lvProc.name, pid: lvProc.pid, why: lvWhy } },
   };

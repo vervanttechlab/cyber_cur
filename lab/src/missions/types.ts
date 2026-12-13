@@ -42,6 +42,7 @@ export interface Mission {
   minutes?: number;
   video?: string;        // demo video this practice mirrors
   hosts: HostId[];       // terminals shown for this mission
+  assess?: boolean;      // assessment: the trainee never sees which answers are right (trainers do); no hints on answers, no answer sharing
   intro: string;
   steps: Step[];
   worksheet?: Worksheet;

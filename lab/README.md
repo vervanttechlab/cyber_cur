@@ -9,7 +9,7 @@ A safe practice environment for Cyber Threat Monitoring Level I trainees. It sim
    - **Offline PC:** copy `release/CTM_Virtual_Lab_<version>_portable.exe` to the PC. It runs without installing anything.
 2. **Assign seat numbers 01–40.** With sync on, put them in the Sheet's Roster tab: trainees then type only their name and email, and anyone not on the Roster gets the next free seat automatically. Offline, trainees type the seat you give them. Each seat gets its own hosts, with a different IP, different PIDs and a different "unexpected" listening service, so copied answers are easy to spot.
 3. **Collect the exported notebooks** (`DayNN_Lab_Notebook_<name>_SeatNN.doc`, one per day; trainees choose the day at the top of the lab). Each one contains the worksheets with the lab's ✓/✗ checks, the pinned evidence, notes, and the full command log.
-4. **Use the answer key** in `trainer/Virtual_Lab_Answer_Key_Days_2-9.html` (run `npm run answer-key` to regenerate it). It is for the trainer only, so never put it in a trainee Day folder.
+4. **Use the answer key** in `trainer/Virtual_Lab_Answer_Key_Days_2-10.html` (run `npm run answer-key` to regenerate it). It is for the trainer only, so never put it in a trainee Day folder.
 
 ## Updates without a new .exe
 
@@ -138,7 +138,7 @@ npm test               # unit tests: lab output vs real Git Bash/Python, demo-sc
 npm run build          # dist/ (also copies the demo videos + captions into the build)
 npx playwright test    # end-to-end in the installed Microsoft Edge; also produces the screenshots used in the demo videos
 npm run dist:win       # portable Windows .exe in release/
-npm run answer-key     # trainer/Virtual_Lab_Answer_Key_Days_2-9.html
+npm run answer-key     # trainer/Virtual_Lab_Answer_Key_Days_2-10.html
 ```
 
 **Adding a day:**
