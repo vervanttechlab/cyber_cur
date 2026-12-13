@@ -1,5 +1,6 @@
 // The lab's pages other than the work page: Home, Day (Activities / Lesson / Files) and My progress.
 // Pure HTML builders; main.ts wires the links (hash routes) and the few buttons.
+import { dayNo, dayFolder } from '../missions/day-no';
 import type { Mission, ScenarioPack } from '../missions/types';
 import type { LabState } from '../ui/store';
 import { dayVideos, videoTitle, watchFor } from '../missions/watch';
@@ -18,6 +19,7 @@ export interface PageCtx {
   activityDone(m: Mission): boolean;
   openToday(day: number): boolean;
   score(m: Mission): { ok: number; total: number } | null;
+  exam: { open: boolean; url: string; batch: string };   // Day 10 Post-Test of this batch ('' = no server yet)
   sub(m: Mission): SubResult | undefined;               // the latest submission (online, after the server has answered)
   redo(m: Mission): { note: string; at: number } | undefined;
   /** Trainer accounts: the class results of an activity (from the Trainer board), or null while loading. */
@@ -30,9 +32,9 @@ export const code = (s: string) => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>
 const chev = '<svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
 const lock = '<svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="7" width="9" height="6.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>';
 
-export const dayTitle = (p: ScenarioPack) => p.title.replace(/^Day \d+ · /, '');
-const actNo = (m: Mission) => (m.title.match(/^Activity (\d+\.\d+)/) ?? [])[1] ?? '';
-const actName = (m: Mission) => m.title.replace(/^Activity \d+\.\d+ · /, '').replace(/^Practice: /, '');
+export const dayTitle = (p: ScenarioPack) => p.title.replace(/^Day [\d–]+ · /, '');
+const actNo = (m: Mission) => (m.title.match(/^(?:Activity|Task) (\d+(?:\.\d+)?)/) ?? [])[1] ?? '';
+const actName = (m: Mission) => m.title.replace(/^(?:Activity|Task) [\d.]+ · /, '').replace(/^Practice: /, '');
 const stepsDone = (st: LabState, m: Mission) => m.steps.filter((s) => (st.done[m.id] ?? []).includes(s.id)).length;
 export const missionHref = (m: Mission) => `#/m/${m.id}`;
 
@@ -63,6 +65,22 @@ function rowNote(c: PageCtx, m: Mission): string {
   return '';
 }
 
+/** The Day 10 row: the Post-Test is its own page with its own server, not a lab activity. */
+function examRow(c: PageCtx): string {
+  const on = c.exam.open && !!c.exam.url;
+  return `<a class="row daysrow${on ? '' : ' closed'}" href="#/post-test"><div class="num">Day 10</div><div><div class="title">Post-Test</div><div class="sub">50 questions · 75 minutes · one attempt</div></div>
+    <div class="status">${on ? '<span class="tag solid">OPEN TODAY</span>' : `<span class="tag">${c.exam.open ? 'OPENS SOON' : 'LOCKED'}</span>`}</div><div class="chev">${on ? chev : lock}</div></a>`;
+}
+export function examHtml(c: PageCtx): string {
+  const { open, url, batch } = c.exam;
+  return `<div class="pagehead"><div class="kicker">Day 10 · ${esc(batch)}</div><h2>Post-Test</h2><div class="meta">50 questions · 75 minutes · one attempt · passing score 38 out of 50</div></div>
+    ${!open ? `<p class="gate-note">🔒 The Post-Test is not active yet for ${esc(batch)}. Your trainer will activate it and send you the link.</p>` : !url ? '<p class="gate-note">🔒 The Post-Test opens soon. Your trainer will tell you when it is ready.</p>'
+      : `<div class="toolrow"><a class="btn primary" id="btn-exam" href="${esc(url)}" target="_blank" rel="noopener">Open the Post-Test</a></div>`}
+    <div class="label">Before you start</div>
+    <ul><li>Use a laptop or desktop with Chrome or Edge, and only one monitor.</li><li>Your camera must stay on. It takes a photo from time to time. Only your trainer can see the photos.</li>
+      <li>Do not open a new tab, leave full screen, copy, paste or take a screenshot. Each one takes 5 minutes off your time.</li><li>Sign in with the same email you use in this lab.</li></ul>`;
+}
+
 export function homeHtml(c: PageCtx): string {
   const days = c.packs.filter((p) => p.day > 0);
   const rows = days.map((p) => {
@@ -70,10 +88,10 @@ export function homeHtml(c: PageCtx): string {
     const fin = acts.filter((m) => c.activityDone(m)).length;
     const status = `${c.openToday(p.day) ? '<span class="tag solid">OPEN TODAY</span>' : ''}${fin === acts.length && acts.length ? '<span class="tag good">FINISHED</span>' : ''}<span>${fin} of ${acts.length} activities finished</span>`;
     const L = c.lessons[p.day];
-    return `<a class="row daysrow" href="#/day/${p.day}">
-      <div class="num">Day ${p.day}</div>
+    return `${p.day === 11 ? examRow(c) : ''}<a class="row daysrow${p.day === 11 && !c.activityOpen(11) ? ' closed' : ''}" href="#/day/${p.day}">
+      <div class="num">Day ${dayNo(p.day)}</div>
       <div><div class="title">${esc(dayTitle(p))}</div>${L?.unit ? `<div class="sub">${esc(L.unit)}</div>` : ''}<span class="bar" style="width:160px"><span style="width:${acts.length ? Math.round(100 * fin / acts.length) : 0}%"></span></span></div>
-      <div class="status">${status}</div><div class="chev">${chev}</div></a>`;
+      <div class="status">${p.day === 11 && !c.activityOpen(11) ? '<span class="tag">LOCKED</span>' : status}</div><div class="chev">${p.day === 11 && !c.activityOpen(11) ? lock : chev}</div></a>`;
   }).join('');
   const st = c.st;
   return `<div class="pagehead"><div class="kicker">Cyber Threat Monitoring Level I</div><h2>Welcome, ${esc(st.name.split(' ')[0] || st.name)}</h2>
@@ -96,6 +114,7 @@ export function dayHtml(c: PageCtx, day: number): string {
   const fin = acts.filter((m) => c.activityDone(m)).length;
   const closed = acts.length > 0 && !c.activityOpen(day);
   const assess = acts.some((m) => m.assess);
+  if (assess && closed) return `<div class="pagehead"><div class="kicker">Day ${dayNo(day)}</div><h2>${esc(dayTitle(p))}</h2></div><p class="gate-note">🔒 ${esc(c.gateReason(day))}</p>`;
   const head = `<div class="listhead actsrow"><div>No.</div><div>Activity</div><div class="c-mode">Mode</div><div class="c-min">Time</div><div>Status</div><div></div></div>`;
   const actRows = acts.map((m) => {
     const open = c.activityOpen(m.day);
@@ -115,9 +134,9 @@ export function dayHtml(c: PageCtx, day: number): string {
   const vids = dayVideos(p);
   const L = c.lessons[day];
   return `${dayTabs(c, day, 'acts')}
-    ${c.trainer ? `<p class="note info trainer-banner"><b>Trainer view.</b> The status column shows the class. Open an activity or practice to preview it as a trainee (your own work is not graded).<a class="btn small" href="#/board/${day}">Open Day ${day} on the Trainer board</a></p>` : ''}
-    <div class="pagehead"><div class="kicker">Day ${day}${L?.unit ? ` · ${esc(L.unit)}` : ''}</div><h2>${esc(dayTitle(p))}</h2>
-      <div class="meta">${c.trainer ? `${c.openToday(day) ? 'Activities open today (Settings › Open Days)' : 'Activities closed for trainees today (Settings › Open Days in the Sheet)'}` : `${fin} of ${acts.length} activities finished`}</div></div>
+    ${c.trainer ? `<p class="note info trainer-banner"><b>Trainer view.</b> The status column shows the class. Open an activity or practice to preview it as a trainee (your own work is not graded).<a class="btn small" href="#/board/${day}">Open Day ${dayNo(day)} on the Trainer board</a></p>` : ''}
+    <div class="pagehead"><div class="kicker">Day ${dayNo(day)}${L?.unit ? ` · ${esc(L.unit)}` : ''}</div><h2>${esc(dayTitle(p))}</h2>
+      <div class="meta">${c.trainer ? `${assess ? (c.openToday(day) ? 'Active for trainees (Trainer board)' : 'Locked for trainees (Trainer board)') : c.openToday(day) ? 'Activities open today (Settings › Open Days)' : 'Activities closed for trainees today (Settings › Open Days in the Sheet)'}` : `${fin} of ${acts.length} activities finished`}</div></div>
     <div class="toolrow">${L?.parts.length ? `<a class="btn primary" href="#/lesson/${day}">Read the lesson</a>` : ''}${vids.length ? `<button class="btn" id="btn-day-videos">▶ Watch the demo videos (${vids.length})</button>` : ''}
       ${c.trainer ? '' : '<button class="btn quiet" id="btn-day-export">Export notebook</button>'}</div>
     ${prac.length ? `<div class="label">Practice the demos · on the demo hosts</div><div class="list">${pracRows}</div>` : ''}
@@ -136,10 +155,10 @@ export function lessonHtml(c: PageCtx, day: number, k: number): string {
   const toc = parts.map((x, i) => `<li><a href="#/lesson/${day}/${i}" class="${i === k ? 'on' : ''}" ${i === k ? 'aria-current="page"' : ''}><span class="tk">${read.has(i) ? '✓' : ''}</span><span class="tt">${esc(x.h)}</span>${x.videos.length ? '<span class="tag info">VIDEO</span>' : ''}</a></li>`).join('');
   const prev = k > 0 ? `<a class="btn" href="#/lesson/${day}/${k - 1}">‹ Previous</a>` : '<span></span>';
   const next = k < parts.length - 1 ? `<a class="btn primary" href="#/lesson/${day}/${k + 1}">Next: ${esc(parts[k + 1].h)} ›</a>` : `<a class="btn primary" href="#/day/${day}">Finish: go to the activities ›</a>`;
-  const video = it.videos.map((v) => `<div class="vbox"><div class="vhead"><div class="vlabel">Watch it in the lab</div><div class="vtitle">${esc(videoTitle(v))}</div><div class="vsub">The demonstration for this part. Then practise it on the demo hosts (Day ${day} › Practice).</div></div>
+  const video = it.videos.map((v) => `<div class="vbox"><div class="vhead"><div class="vlabel">Watch it in the lab</div><div class="vtitle">${esc(videoTitle(v))}</div><div class="vsub">The demonstration for this part. Then practise it on the demo hosts (Day ${dayNo(day)} › Practice).</div></div>
       <video controls preload="none" data-video="${esc(v)}" src="videos/${esc(v)}"><track kind="captions" srclang="en" label="English" src="videos/${esc(v.replace(/\.mp4$/, '.vtt'))}" default></video></div>`).join('');
   return `${dayTabs(c, day, 'lesson')}
-    <div class="pagehead"><div class="kicker">Day ${day} lesson</div><h2>${esc(dayTitle(p))}</h2>
+    <div class="pagehead"><div class="kicker">Day ${dayNo(day)} lesson</div><h2>${esc(dayTitle(p))}</h2>
       <div class="lprog"><span class="bar"><span style="width:${pct}%"></span></span><span class="small muted">${read.size} of ${parts.length} parts read</span></div></div>
     <div class="lreader"><aside><details class="tocbox" ${typeof window !== 'undefined' && window.innerWidth > 760 ? 'open' : ''}><summary>Contents <span class="small muted">Part ${k + 1} of ${parts.length}</span></summary><ol class="toc">${toc}</ol></details></aside>
       <article class="lpart"><div class="lpart-head"><div class="kicker">Part ${k + 1} of ${parts.length}</div><h2>${esc(it.h)}</h2></div>
@@ -150,12 +169,12 @@ export function filesHtml(c: PageCtx, day: number): string {
   const L = c.lessons[day], p = c.packs.find((x) => x.day === day)!;
   const files = (L?.files ?? []).map((f) => `<a class="row" href="${esc(f.href)}" target="_blank" rel="noopener"><span>📄</span><div><div class="title">${esc(f.name)}</div><div class="sub">PDF · ${esc(f.size)} · opens in a new tab</div></div><span class="chev">${chev}</span></a>`).join('');
   return `${dayTabs(c, day, 'files')}
-    <div class="pagehead"><div class="kicker">Day ${day}</div><h2>Files · ${esc(dayTitle(p))}</h2></div>
+    <div class="pagehead"><div class="kicker">Day ${dayNo(day)}</div><h2>Files · ${esc(dayTitle(p))}</h2></div>
     <div class="label">Documents</div><div class="list files">${files || '<div class="row"><span></span><div class="muted">No documents for this day yet.</div><span></span></div>'}</div>
     <div class="label">Lab files</div>
     <div class="panel panel-pad"><p>The activity files are already inside your lab hosts. Open them from the terminal:</p>
-      <p>Ubuntu: <code>ls ~/day${day}</code> then <code>cat ~/day${day}/&lt;file&gt;</code></p>
-      <p>Windows PowerShell: <code>Get-ChildItem day${day}</code> then <code>Get-Content day${day}\\&lt;file&gt;</code></p>
+      <p>Ubuntu: <code>ls ~/${dayFolder(day)}</code> then <code>cat ~/${dayFolder(day)}/&lt;file&gt;</code></p>
+      <p>Windows PowerShell: <code>Get-ChildItem ${dayFolder(day)}</code> then <code>Get-Content ${dayFolder(day)}\\&lt;file&gt;</code></p>
       ${p.missions.some((m) => m.kind === 'practice') ? `<p class="small muted">Practice missions use the demo folders (<code>~/demo${day}</code>, <code>demo${day}\\</code>).</p>` : ''}</div>`;
 }
 
@@ -164,7 +183,7 @@ export function progressHtml(c: PageCtx): string {
     const acts = p.missions.filter((m) => m.kind === 'activity');
     return acts.map((m, i) => {
       const sc = c.score(m);
-      return `<tr>${i === 0 ? `<td rowspan="${acts.length}"><a href="#/day/${p.day}"><b>Day ${p.day}</b></a><div class="small muted">${esc(dayTitle(p))}</div></td>` : ''}
+      return `<tr>${i === 0 ? `<td rowspan="${acts.length}"><a href="#/day/${p.day}"><b>Day ${dayNo(p.day)}</b></a><div class="small muted">${esc(dayTitle(p))}</div></td>` : ''}
         <td>${c.activityOpen(p.day) ? `<a href="${missionHref(m)}">${esc(m.title)}</a>` : esc(m.title)}</td>
         <td>${stepsDone(c.st, m)}/${m.steps.length}</td><td>${sc ? `${sc.ok}/${sc.total}` : '–'}</td>
         <td>${(() => { const s = c.sub(m), r = c.redo(m); return r ? `<span class="tag warn">REDO</span> <span class="small">${esc(r.note)}</span>` : s ? `${m.assess && !c.trainer ? '' : `${s.score}/${s.max} · `}${esc(when(s.ts))}${s.verdict ? ` <span class="tag ${s.verdict === 'C' ? 'good' : 'bad'}">${verdictLabel(s.verdict)}</span>` : ''}${s.feedback ? `<div class="small">${esc(s.feedback)}</div>` : ''}` : '–'; })()}</td>

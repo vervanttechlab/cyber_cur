@@ -66,6 +66,7 @@ const SETTINGS_SPEC = [
   ['Open Days', '', 'Days whose Activities trainees can do today, e.g. 2 or 2,3 or ALL. Empty = Activities closed (Practice and Workspace stay open). Trainer Emails always see everything.'],
   ['Require Roster', 'NO', 'YES = only emails listed in the Roster tab (Allowed = YES) can sign in.'],
   ['Trainer Emails', '', 'Comma-separated. These accounts see every day unlocked (for testing and demonstrations).'],
+  ['Assessment Active', '', 'YES = trainees can open the Post-Test (Day 10) and the Institutional Assessment (Day 11-15). NO = locked. Empty = the default of the batch. Use the Activate button on the Trainer board.'],
   ['Answer Sharing', '', 'Days on which team members may share activity answers and copy them from each other, e.g. 2,3 or ALL. Empty = sharing off. Every copy is listed in the Copies tab and flagged on the Trainer board.'],
 ];
 
@@ -87,7 +88,7 @@ function doPost(e) {
     const handlers = { info: info_, requestCode: requestCode_, verify: verify_, load: load_, save: save_, status: status_, report: report_,
       room: room_, typing: typing_, chatSend: chatSend_, chatHide: chatHide_, share: share_, shared: shared_, teamSet: teamSet_,
       submit: submit_, mine: mine_, board: board_, submission: submission_, grade: grade_, gradeDay: gradeDay_, submitFor: submitFor_, redo: redo_,
-      trainee: trainee_, classLog: classLog_ };
+      trainee: trainee_, classLog: classLog_, assessSet: assessSet_ };
     const h = handlers[req.action];
     if (!h) throw new Error('Unknown action.');
     return json_(Object.assign({ ok: true }, h(ss, req)));
@@ -101,7 +102,7 @@ function doPost(e) {
 // ------------------------------------------------------------------ actions
 function info_(ss) {
   const s = getSettings_(ss);
-  return { open: s.open, requireRoster: s.requireRoster, openDays: s.openDays };
+  return { open: s.open, requireRoster: s.requireRoster, openDays: s.openDays, assess: s.assess };
 }
 
 /** The lab asks this every minute: which days' Activities are open right now. */
@@ -109,7 +110,7 @@ function status_(ss, req) {
   const who = auth_(ss, req.token);
   const me = touch_(ss, who, req.mission);
   const s = getSettings_(ss);
-  return { trainer: who.trainer, openDays: s.openDays, shareDays: s.shareDays, team: me.team, online: online_(me), chat: chatVersions_(ss, me), subs: mySubs_(ss, who.email),
+  return { trainer: who.trainer, openDays: s.openDays, assess: s.assess, shareDays: s.shareDays, team: me.team, online: online_(me), chat: chatVersions_(ss, me), subs: mySubs_(ss, who.email),
     shares: me.trainer ? [] : teamShares_(ss, me.team, who.email, s.shareDays) };
 }
 
@@ -156,13 +157,13 @@ function verify_(ss, req) {
   touch_(ss, { email: c.email, trainer: c.trainer }, '', { name: c.name, seat: c.seat });
   log_(ss, c.email, 'Signed in', 'Seat ' + c.seat + (c.trainer ? ' (trainer)' : ''));
   const saved = readState_(ss, c.email);
-  return { token: token, email: c.email, name: c.name, seat: c.seat, trainer: c.trainer, state: saved.state, updated: saved.updated, openDays: getSettings_(ss).openDays };
+  return { token: token, email: c.email, name: c.name, seat: c.seat, trainer: c.trainer, state: saved.state, updated: saved.updated, openDays: getSettings_(ss).openDays, assess: getSettings_(ss).assess };
 }
 
 function load_(ss, req) {
   const who = auth_(ss, req.token);
   const saved = readState_(ss, who.email);
-  return { email: who.email, trainer: who.trainer, state: saved.state, updated: saved.updated, openDays: getSettings_(ss).openDays };
+  return { email: who.email, trainer: who.trainer, state: saved.state, updated: saved.updated, openDays: getSettings_(ss).openDays, assess: getSettings_(ss).assess };
 }
 
 function save_(ss, req) {
@@ -294,7 +295,7 @@ function submit_(ss, req) {
   const score = Math.max(0, Number(req.score) || 0), max = Math.max(0, Number(req.max) || 0);
   const ns = nameSeat_(ss, who.email), name = ns.name, seat = ns.seat;
   const prev = subsRows_(ss).filter(function (x) { return x.email === who.email && x.act === act; }).length;
-  const late = !who.trainer && s.openDays.indexOf(day) < 0;
+  const late = !who.trainer && (day === 11 ? s.assess === false : s.openDays.indexOf(day) < 0); // 11 = Day 11-15, opened by the Activate button
   const sh = sheet_(ss, SHEETS.SUBS);
   const chunks = [];
   for (let i = 0; i < text.length; i += APP.CHUNK) chunks.push("'" + text.slice(i, i + APP.CHUNK));
@@ -326,6 +327,18 @@ function trainerOnly_(ss, req) {
   const who = auth_(ss, req.token);
   if (!who.trainer) throw new Error('Only trainer accounts can open the trainer board.');
   return who;
+}
+
+/** Trainer board: Activate / Lock the Post-Test and the Institutional Assessment for this batch. */
+function assessSet_(ss, req) {
+  const who = trainerOnly_(ss, req), on = req.on === true;
+  const sh = sheet_(ss, SHEETS.SETTINGS), n = sh.getLastRow();
+  const names = n > 1 ? sh.getRange(2, 1, n - 1, 1).getValues().map(function (r) { return String(r[0]).trim(); }) : [];
+  const i = names.indexOf('Assessment Active');
+  if (i < 0) sh.appendRow(['Assessment Active', on ? 'YES' : 'NO', 'YES = trainees can open the Post-Test and the Institutional Assessment. NO = locked.']);
+  else sh.getRange(i + 2, 2, 1, 1).setValues([[on ? 'YES' : 'NO']]);
+  log_(ss, who.email, 'Assessment', on ? 'Activated' : 'Locked');
+  return { assess: getSettings_(ss).assess === true };
 }
 
 /** Trainer board: the class (as in the Class report) plus everyone's latest attempt per activity and the open redo requests. */
@@ -1135,6 +1148,7 @@ function getSettings_(ss) {
   return {
     open: open,
     openDays: open ? days(od) : [],
+    assess: !open ? false : { YES: true, NO: false }[String(m['Assessment Active'] || '').trim().toUpperCase()] === undefined ? null : String(m['Assessment Active']).trim().toUpperCase() === 'YES',
     shareDays: days(m['Answer Sharing']),
     requireRoster: String(m['Require Roster'] || 'NO').trim().toUpperCase() === 'YES',
     trainers: String(m['Trainer Emails'] || '').split(',').map(function (x) { return x.trim().toLowerCase(); }).filter(String),

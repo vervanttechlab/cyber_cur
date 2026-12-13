@@ -1,15 +1,16 @@
 [
   {
-    "id": "2026-12-13-day10",
+    "id": "2026-12-13-assessment",
     "date": "13 Dec 2026",
-    "title": "Day 10: Institutional Assessment",
+    "title": "Post-Test and Institutional Assessment",
     "items": [
-      "📝 Day 10 has six guided tasks on one SOC shift. Read the Day 10 lesson first.",
-      "Your evidence files are different from your classmates' files, so work alone.",
-      "In an assessment the lab shows how many answers are filled in, not which ones are right. Your trainer checks your work and gives the result."
+      "📝 Day 10 is the Post-Test. Day 11–15 is the Institutional Assessment: seven guided tasks on one SOC shift. They open when your trainer activates them for your batch.",
+      "Your files are different from your classmates' files, so work alone.",
+      "In the assessment the lab shows how many answers are filled in, not which ones are right. Your trainer checks your work and gives the result."
     ],
     "trainer": [
-      "Open it with Settings › Open Days (add 10). Keep 10 out of Settings › Answer Sharing. The Trainer board shows the marks; trainees do not see them. No Code.gs change is needed."
+      "New card on the Trainer board: Activate or lock the Post-Test and the Institutional Assessment for the batch, and copy or share one post with the links for your group chat.",
+      "Activate and Lock need the new Code.gs: paste it, run setup, and deploy a new version of the existing deployment, in each batch's Sheet. Until then Batch 1 is active and Batch 2 is locked."
     ]
   },
   {

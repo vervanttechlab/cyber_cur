@@ -61,7 +61,7 @@ class Builder:
         for k in kids[:-1]: body.remove(k)
         self.body = body
         self.numbering = self.doc.part.numbering_part.element
-        dd = f'Day {day:02d}'
+        dd = f'Day {day if isinstance(day, str) else f"{day:02d}"}'
         for part in (self.doc.sections[0].header, self.doc.sections[0].footer):
             for p in part.paragraphs:
                 for r in p.runs:
@@ -173,5 +173,5 @@ class Builder:
 
 
 def header_block(b, banner_idx, info_idx, day, kind, title, sub, unit, coverage):
-    b.box(banner_idx, [f'DAY {day:02d}  •  STUDENT {kind.upper()}', title, sub])
-    b.table(info_idx, [['Qualification', 'Cyber Threat Monitoring Level I'], ['Unit of Competency', unit], ['Coverage', coverage], ['Duration', '8 hours (1 training day)']])
+    b.box(banner_idx, [f'DAY {day if isinstance(day, str) else f"{day:02d}"}  •  STUDENT {kind.upper()}', title, sub])
+    b.table(info_idx, [['Qualification', 'Cyber Threat Monitoring Level I'], ['Unit of Competency', unit], ['Coverage', coverage], ['Duration', 'Days 11–15' if isinstance(day, str) else '8 hours (1 training day)']])

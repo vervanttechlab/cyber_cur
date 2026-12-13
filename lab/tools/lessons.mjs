@@ -43,7 +43,7 @@ const style = (p) => (p.match(/<w:pStyle w:val="([^"]+)"/) ?? [])[1] ?? '';
 
 async function lesson(dayDir, day) {
   const files = readdirSync(join(root, dayDir));
-  const handout = files.find((f) => /^Day\d\d_Student_Handout\.docx$/.test(f));
+  const handout = files.find((f) => /^Day\d\d(-\d\d)?_Student_Handout\.docx$/.test(f));
   if (!handout) return null;
   const zip = await JSZip.loadAsync(readFileSync(join(root, dayDir, handout)));
   const xml = await zip.file('word/document.xml').async('string');
@@ -100,20 +100,21 @@ async function lesson(dayDir, day) {
     if (!part) throw new Error(`Day ${day}: no handout part starting "${head}" for Demo ${k}`);
     part.videos.push(file);
   }
-  // the student PDFs for the Files tab
+  // the student PDFs for the Files tab (the last block is named Day11-15)
+  const block = (handout.match(/^Day(\d\d(?:-\d\d)?)/) ?? [])[1], shown = block.includes('-') ? block.replace('-', '–') : day;
   const pdfs = [];
-  for (const [f, name] of [[`Day${dd}_Student_Handout.pdf`, 'Student Handout'], [`Day${dd}_Student_Activities.pdf`, 'Student Activities']]) {
+  for (const [f, name] of [[`Day${block}_Student_Handout.pdf`, 'Student Handout'], [`Day${block}_Student_Activities.pdf`, 'Student Activities']]) {
     const src = join(root, dayDir, f);
     if (!existsSync(src)) continue;
     const dst = join(pdfDir, f);
     if (!existsSync(dst) || statSync(dst).mtimeMs < statSync(src).mtimeMs) copyFileSync(src, dst);
-    pdfs.push({ name: `Day ${day} ${name}`, href: `days/${f}`, size: `${Math.max(1, Math.round(statSync(src).size / 1024))} KB` });
+    pdfs.push({ name: `Day ${shown} ${name}`, href: `days/${f}`, size: `${Math.max(1, Math.round(statSync(src).size / 1024))} KB` });
   }
   return { day, title, unit, parts, files: pdfs };
 }
 
 const done = [];
-for (const d of readdirSync(root).filter((x) => /^Day_\d\d_/.test(x)).sort()) {
+for (const d of readdirSync(root).filter((x) => /^Day_\d\d(-\d\d)?_/.test(x)).sort()) {
   const day = Number(d.slice(4, 6));
   if (day < 2) continue;
   const L = await lesson(d, day);

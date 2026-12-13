@@ -2,6 +2,7 @@
 // Messenger) and the trainer checked the evidence there. The trainer records it per activity with the date received
 // (submitFor in sync/Code.gs). Nothing is filled in for the trainee: when they saved lab work for an activity, that
 // work (built with the same buildPayload as their Submit button) is attached as it is; otherwise only the record is kept.
+import { dayNo } from '../missions/day-no';
 import type { GradeCtx, Mission } from '../missions/types';
 import type { LabState } from './store';
 import type { BoardSub, Payload } from './submit';
@@ -41,11 +42,11 @@ export function turnInHtml(name: string, day: number, rows: TurnInRow[], now = D
   const body = rows.map((r, i) => {
     const prev = r.sub ? (r.sub.manual ? `already recorded: ${MANUAL_LABEL}` : r.sub.max > 0 ? `already submitted in the lab (attempt ${r.sub.attempts}${r.sub.verdict ? `, ${r.sub.verdict}` : ''})` : `marked ${r.sub.verdict || 'by the trainer'} on the board`) : '';
     return `<tr><td><input type="checkbox" data-ti="${i}" ${r.pick ? 'checked' : ''} aria-label="${esc(r.m.title)}"></td>
-      <td><b>${esc(r.m.title.replace(/ · .*/, ''))}</b> <span class="small muted">${esc(r.m.title.replace(/^Activity \d+\.\d+ · /, ''))}</span>${prev ? `<div class="small muted">${esc(prev)}</div>` : ''}</td>
+      <td><b>${esc(r.m.title.replace(/ · .*/, ''))}</b> <span class="small muted">${esc(r.m.title.replace(/^(?:Activity|Task) [\d.]+ · /, ''))}</span>${prev ? `<div class="small muted">${esc(prev)}</div>` : ''}</td>
       ${r.hasWork ? `<td class="center">${r.payload.max ? `${r.payload.auto}/${r.payload.max}` : `${r.answers}`}</td><td class="center">${r.steps}/${r.m.steps.length}</td><td class="center">${r.evidence}</td><td class="center">${r.commands}</td>`
         : '<td colspan="4" class="center small muted">no lab work saved: the record only</td>'}</tr>`;
   }).join('');
-  return `<div class="dhead"><div><div class="kicker">Trainer board · work sent outside the lab</div><h2>✉ ${MANUAL_LABEL} · ${esc(name)} · Day ${day}</h2></div><button class="btn quiet" id="ti-close">Close</button></div>
+  return `<div class="dhead"><div><div class="kicker">Trainer board · work sent outside the lab</div><h2>✉ ${MANUAL_LABEL} · ${esc(name)} · Day ${dayNo(day)}</h2></div><button class="btn quiet" id="ti-close">Close</button></div>
     <form class="dbody" id="ti-form">
       <p class="small muted">For a trainee who sent their work outside the lab (for example the exported notebook on Messenger). Check their evidence there first. Each activity you tick is recorded as <b>${MANUAL_LABEL}</b>, dated when you received it. Nothing is filled in: lab work the trainee saved is attached as it is.</p>
       <div class="ti-fields"><label class="small">Date received <input type="datetime-local" id="ti-at" value="${localInput(now)}" max="${localInput(now + 86400000)}" required></label>

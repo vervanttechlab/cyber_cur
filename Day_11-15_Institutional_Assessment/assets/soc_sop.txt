@@ -89,3 +89,22 @@ E4  Any other failed action
       -> IT Department Manager ............................ 120 minutes
 Phone first, then send the escalation record. Follow up when the response
 time has passed and nobody has answered.
+
+======================================================================
+S7  REPORT THE THREAT ACTIVITY  (PC 5.1, 5.2, 5.3, 5.4)
+======================================================================
+S7.1  NOTIFY the owner (stakeholder) only when the threat is CONFIRMED
+      and its severity is High or Critical. Critical: call within 15 min. High:
+      call within 30 min. Other threats: shift log only, notify no one.
+S7.2  SPREAD: follow the timeline from the first infected computer. A
+      computer is AFFECTED only when the logon to it SUCCEEDED. A denied
+      logon, or IT work with an approved change number, does not count.
+S7.3  INGRESS = data coming IN from an outside address. EGRESS = data
+      going OUT to an outside address. Report only Allowed traffic of
+      this incident. Add the MB of all Allowed egress to the same address.
+S7.4  Addresses in approved_addresses.txt are normal business traffic.
+S7.5  EXPLOITATION = how the threat got in. INSTALLATION = what it added
+      so that it starts again after a restart.
+S7.6  The report to the owner uses plain words: what happened, which
+      computers, what data went out, and what to do now. Never ask for a
+      password or OTP.

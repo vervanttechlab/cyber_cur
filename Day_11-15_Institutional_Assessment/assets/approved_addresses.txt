@@ -1,0 +1,3 @@
+APPROVED OUTSIDE ADDRESSES
+192.0.2.10   Cloud backup provider (contract BSC-2026-014)
+192.0.2.25   Payroll provider (contract BSC-2026-021)

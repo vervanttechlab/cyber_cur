@@ -1,6 +1,7 @@
 // Trainee page for the trainer (after the DAL3 Virtual Lab's "who is working on what"): one trainee's status, every day
 // at a glance, the live work of one mission (answers re-checked on their seat, steps with times, evidence, commands
 // with output), and the dated activity log with filters. Data: the trainee action in sync/Code.gs.
+import { dayNo } from '../missions/day-no';
 import type { Mission, ScenarioPack } from '../missions/types';
 import type { BoardSub } from '../ui/submit';
 import { verdictLabel, when } from '../ui/submit';
@@ -53,7 +54,7 @@ function daysHtml(x: TraineeDetail, packs: ScenarioPack[], lessons: Lessons): st
     const parts = lessons[p.day]?.parts.length ?? 0;
     const read = (s.lessonRead?.[p.day] ?? []).length;
     const pDone = practice.filter((m) => m.steps.length && steps(s, m) === m.steps.length).length;
-    return `<tr><td><b>Day ${p.day}</b><div class="small muted">${esc(dayTitle(p))}</div></td>
+    return `<tr><td><b>Day ${dayNo(p.day)}</b><div class="small muted">${esc(dayTitle(p))}</div></td>
       <td class="small">${parts ? `${read}/${parts}` : '–'}</td><td class="small">${vids.length ? `${vids.filter((m) => s.videos?.[m.video!]).length}/${vids.length}` : '–'}</td>
       <td>${practice.map((m) => statusChip(x, s, m)).join('')}<div class="small muted">${pDone}/${practice.length} done</div></td><td>${acts.map((m) => statusChip(x, s, m)).join('')}</td></tr>`;
   }).join('');
@@ -65,7 +66,7 @@ function workHtml(x: TraineeDetail, packs: ScenarioPack[], m: Mission | undefine
   const s = x.state ?? {};
   const all = packs.flatMap((p) => p.missions).filter((y) => y.kind !== 'workspace' && worked(s, y));
   if (!m) return '<p class="muted">No work yet.</p>';
-  const opts = (all.includes(m) ? all : [m, ...all]).map((y) => `<option value="${y.id}" ${y === m ? 'selected' : ''}>Day ${y.day} · ${esc(y.title)}</option>`).join('');
+  const opts = (all.includes(m) ? all : [m, ...all]).map((y) => `<option value="${y.id}" ${y === m ? 'selected' : ''}>Day ${dayNo(y.day)} · ${esc(y.title)}</option>`).join('');
   const values = m.worksheet ? s.ws?.[m.worksheet.id] ?? {} : {};
   const log = (s.log ?? []).filter((l) => l.mission === m.title);
   const ev = (s.evidence ?? []).filter((e) => e.mission === m.title);
@@ -127,7 +128,7 @@ export function monitorHtml(x: TraineeDetail, packs: ScenarioPack[], lessons: Le
     <div class="label" id="mn-work">Live work</div>${workHtml(x, packs, m, recheck)}
     <div class="label">Activity log</div>
     <div class="boardbar"><div class="chips" role="group" aria-label="Show in the log">${FILTERS.map((k) => `<button class="chip ${k === f ? 'on' : ''}" data-f="${k.id}" aria-pressed="${k === f}">${k.label} <span class="small muted">${count(k)}</span></button>`).join('')}</div>
-      <span class="grow"></span><label class="small muted">Day <select id="mn-day"><option value="0">All days</option>${days.map((d) => `<option value="${d}" ${d === v.day ? 'selected' : ''}>Day ${d}</option>`).join('')}</select></label></div>
+      <span class="grow"></span><label class="small muted">Day <select id="mn-day"><option value="0">All days</option>${days.map((d) => `<option value="${d}" ${d === v.day ? 'selected' : ''}>Day ${dayNo(d)}</option>`).join('')}</select></label></div>
     ${logListHtml(events, v)}
     <p class="small muted">Times are when the lab recorded each event (this computer's time zone). Steps, answer checks and finished missions done before the 12 Nov 2026 lab update have no recorded time, so they are not in the log.</p>`;
 }

@@ -2,6 +2,7 @@
 // from the evidence of real lab work: steps done, correct answers, pinned evidence. Grades (C/NYC) and the board's
 // "✓ Day N C" are shown but never raise the rank. A "Manual submission · Verified" (work sent outside the lab whose
 // evidence the trainer checked) counts as a full activity, flagged ✉. Built from the classLog action (sync/Code.gs). Unit-tested in tests/top.test.ts.
+import { dayNo } from '../missions/day-no';
 import type { Mission, ScenarioPack } from '../missions/types';
 import type { ClassLog, LogTrainee } from './activity';
 import { timeline, timeOf, stampOf } from './activity';
@@ -78,7 +79,7 @@ export function topRows(data: ClassLog, packs: ScenarioPack[], day: number, answ
       commands: (s.log ?? []).filter((l) => titles.has(l.mission)).length, evidence: (s.evidence ?? []).filter((e) => titles.has(e.mission)).length,
       videos: Object.keys(s.watchedAt ?? {}).filter((id) => ids.has(id) && s.watched?.[id] !== 'skipped').length,
       first: ev[0]?.at ?? 0, last: last?.at ?? 0,
-      latest: last ? `${last.mission && !/Activity \d/.test(last.text) ? `${last.mission.replace(/ · .*/, '')}: ` : ''}${last.text}` : '',
+      latest: last ? `${last.mission && !/(Activity|Task) \d/.test(last.text) ? `${last.mission.replace(/ · .*/, '')}: ` : ''}${last.text}` : '',
     };
   });
   // the best work first; then more evidence, more commands; then who got there first. Verdicts do not count.
@@ -108,12 +109,12 @@ export function topHtml(data: ClassLog, packs: ScenarioPack[], day: number, limi
       <td class="small nowrap">${esc(span(r.first, r.last, !day))}</td>
       <td class="small tp-latest" title="${esc(r.latest)}">${esc(r.latest)}</td></tr>`).join('');
   return `<div class="topreport">
-    <div class="boardbar tp-bar-top"><label class="small muted">Day <select id="tp-day"><option value="0" ${!day ? 'selected' : ''}>All days</option>${days.map((p) => `<option value="${p.day}" ${p.day === day ? 'selected' : ''}>Day ${p.day}</option>`).join('')}</select></label>
+    <div class="boardbar tp-bar-top"><label class="small muted">Day <select id="tp-day"><option value="0" ${!day ? 'selected' : ''}>All days</option>${days.map((p) => `<option value="${p.day}" ${p.day === day ? 'selected' : ''}>Day ${dayNo(p.day)}</option>`).join('')}</select></label>
       <label class="small muted">Show <select id="tp-limit">${[10, 15, 20, 0].map((n) => `<option value="${n}" ${n === limit ? 'selected' : ''}>${n ? `Top ${n}` : 'Everyone'}</option>`).join('')}</select></label>
       <span class="grow"></span><button class="btn" id="tp-refresh">Refresh</button></div>
     <div class="tp-card">
       <div class="tp-head"><div><div class="kicker">Cyber Threat Monitoring Level I · CTM Virtual Lab</div>
-        <h2>${limit ? `Top ${limit} trainees` : 'All trainees'} · ${pack ? `Day ${day}: ${esc(pack.title.replace(/^Day \d+ · /, ''))}` : 'All days'}</h2></div>
+        <h2>${limit ? `Top ${limit} trainees` : 'All trainees'} · ${pack ? `Day ${dayNo(day)}: ${esc(pack.title.replace(/^Day [\d–]+ · /, ''))}` : 'All days'}</h2></div>
         <div class="tp-stamp small muted">As of ${esc(stampOf(data.generated))}</div></div>
       <div class="bstats"><span><b>${all.length}</b> of ${data.trainees.length} trainees working on the activities</span><span><b>${avg}</b> class average work score</span>
         <span><b>${all.filter((r) => r.score === 100).length}</b> with a full score</span><span><b>${all.reduce((n, r) => n + r.submitted, 0)}</b> submitted</span><span><b>${all.reduce((n, r) => n + r.c, 0)}</b> Competent</span></div>

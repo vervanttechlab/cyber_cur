@@ -188,12 +188,13 @@ export const DAY4_DEMO: Record<string, string> = {
   'demo_alerts.csv': lf(d4Alerts), 'demo_firewall.log': lf(d4Fw), 'demo_security_events.csv': lf(d4Ev),
 };
 
-// ---------------------------------------------------------------- Day 10 shared files (the evidence itself is generated per seat: day10seat.ts)
-import d10Sop from '@curriculum/Day_10_Institutional_Assessment/assets/soc_sop.txt?raw';
-import d10Inv from '@curriculum/Day_10_Institutional_Assessment/assets/asset_inventory.csv?raw';
-import d10Ticket from '@curriculum/Day_10_Institutional_Assessment/assets/ticket_template.txt?raw';
-import d10Esc from '@curriculum/Day_10_Institutional_Assessment/assets/escalation_template.txt?raw';
+// ---------------------------------------------------------------- Day 11-15 shared files (the evidence itself is generated per seat: day11seat.ts)
+import d11Sop from '@curriculum/Day_11-15_Institutional_Assessment/assets/soc_sop.txt?raw';
+import d11Inv from '@curriculum/Day_11-15_Institutional_Assessment/assets/asset_inventory.csv?raw';
+import d11Ok from '@curriculum/Day_11-15_Institutional_Assessment/assets/approved_addresses.txt?raw';
+import d11Ticket from '@curriculum/Day_11-15_Institutional_Assessment/assets/ticket_template.txt?raw';
+import d11Esc from '@curriculum/Day_11-15_Institutional_Assessment/assets/escalation_template.txt?raw';
 
-export const DAY10_FILES: Record<string, string> = {
-  'soc_sop.txt': lf(d10Sop), 'asset_inventory.csv': lf(d10Inv), 'ticket_template.txt': lf(d10Ticket), 'escalation_template.txt': lf(d10Esc),
+export const DAY11_FILES: Record<string, string> = {
+  'soc_sop.txt': lf(d11Sop), 'asset_inventory.csv': lf(d11Inv), 'approved_addresses.txt': lf(d11Ok), 'ticket_template.txt': lf(d11Ticket), 'escalation_template.txt': lf(d11Esc),
 };

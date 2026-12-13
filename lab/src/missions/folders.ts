@@ -6,11 +6,11 @@ export function missionFolders(m: Mission): { linux: string[]; win: string[] } {
   const linux = new Set<string>(), win = new Set<string>();
   for (const s of m.steps) {
     if (!s.try) continue;
-    if (s.host?.endsWith('linux')) for (const x of s.try.matchAll(/~\/((?:demo|day)\d+)\b/g)) linux.add(`~/${x[1]}`);
-    if (s.host?.endsWith('win')) for (const x of s.try.matchAll(/(?:^|[\s"'])((?:demo|day)\d+)\\/gi)) win.add(`${x[1]}\\`);
+    if (s.host?.endsWith('linux')) for (const x of s.try.matchAll(/~\/((?:demo|day)\d+|assessment)\b/g)) linux.add(`~/${x[1]}`);
+    if (s.host?.endsWith('win')) for (const x of s.try.matchAll(/(?:^|[\s"'])((?:demo|day)\d+|assessment)\\/gi)) win.add(`${x[1]}\\`);
   }
   // practice missions use the demo folders first; activities their own day folders first
-  const first = m.kind === 'practice' ? /demo/i : /day/i;
+  const first = m.kind === 'practice' ? /demo/i : /day|assessment/i;
   const order = (a: string, b: string) => Number(!first.test(a)) - Number(!first.test(b)) || a.localeCompare(b, 'en', { numeric: true });
   return { linux: [...linux].sort(order), win: [...win].sort(order) };
 }

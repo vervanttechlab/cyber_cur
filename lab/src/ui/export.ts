@@ -1,4 +1,5 @@
 // Lab Notebook export: a Word-compatible .doc (HTML) the trainee submits, plus a printable view (Save as PDF).
+import { dayNo } from '../missions/day-no';
 import type { LabState } from './store';
 import type { Mission, Worksheet } from '../missions/types';
 
@@ -65,7 +66,7 @@ pre{font-family:Consolas,monospace;font-size:9pt;background:#F6F8FB;border:1px s
 tr,pre{page-break-inside:avoid}
 </style></head><body>
 <p style="color:#2E75B6;font-weight:bold;margin:0">CYBER THREAT MONITORING LEVEL I · CTM VIRTUAL LAB</p>
-<h1>Lab Notebook · Day ${day}</h1>
+<h1>Lab Notebook · Day ${dayNo(day)}</h1>
 <table class="meta"><tr><td><b>Trainee</b></td><td>${esc(st.name)}</td></tr><tr><td><b>Seat</b></td><td>${String(st.seat).padStart(2, '0')}</td></tr><tr><td><b>Exported</b></td><td>${esc(new Date().toLocaleString('en-PH'))}</td></tr></table>
 <h2>Progress</h2><table><tr><th>Mission</th><th>Steps done</th></tr>${rows}</table>
 <h2>Steps and commands used</h2>${steps}

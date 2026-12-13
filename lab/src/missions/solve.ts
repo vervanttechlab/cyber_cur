@@ -89,15 +89,17 @@ function fixed(id: string, ctx: GradeCtx): Values {
       return { count: String(d.failures.length), events: d.failures.map((x) => x.event).join(', '), it: d.failures.some((x) => x.rule === 'E4') ? 'Yes' : 'No', vendor: d.vendorCase ? 'Yes' : 'No' };
     }
     case 'd9-act9.3': return { to: D9.AUTH[1], impact: 'The FS-01 Finance share is still encrypted by the ransomware', need: 'A decision to isolate FS-01 and restore the share from backup', target: '15 minutes', follow: '11:35' };
-    // Day 10 (assessment): every value comes from the seat's own evidence (facts.day10)
-    case 'd10-act10.1': return { advice: 'Please unplug the network cable or turn off Wi-Fi. Do not shut down the computer.' };
-    case 'd10-act10.2': return { ev: f.day10.t2.show, do: 'Disconnect the computer from the network and tell the Shift Lead' };
-    case 'd10-act10.3': return { why: Object.entries(f.day10.t3).filter(([, x]) => x.report === 'Yes').map(([h, x]) => `${h}: ${x.why}`).join('; ') };
-    case 'd10-act10.4': return { ver: f.day8.sigAfter, file: f.day8.path.split('\\').pop()! };
-    case 'd10-act10.5': return { who: f.day10.t5.msg.who, n: String(f.day10.t5.events.length), ev: f.day10.t5.events.join(', '),
-      msg: `Good morning. We found a harmful file (${f.day10.t5.msg.file}) on your computer. The antivirus quarantined it. Please restart your computer and tell us if you see a warning again.` };
-    case 'd10-act10.6': return { host: f.day10.t6.top.host, imp: f.day10.t6.top.show, min: String(f.day10.t6.top.minutes), fu: f.day10.t6.top.follow,
+    // Day 11-15 (assessment): every value comes from the seat's own evidence (facts.day10)
+    case 'd11-act11.1': return { advice: 'Please unplug the network cable or turn off Wi-Fi. Do not shut down the computer.' };
+    case 'd11-act11.2': return { ev: f.day11.t2.show, do: 'Disconnect the computer from the network and tell the Shift Lead' };
+    case 'd11-act11.3': return { why: Object.entries(f.day11.t3).filter(([, x]) => x.report === 'Yes').map(([h, x]) => `${h}: ${x.why}`).join('; ') };
+    case 'd11-act11.4': return { ver: f.day8.sigAfter, file: f.day8.path.split('\\').pop()! };
+    case 'd11-act11.5': return { who: f.day11.t5.msg.who, n: String(f.day11.t5.events.length), ev: f.day11.t5.events.join(', '),
+      msg: `Good morning. We found a harmful file (${f.day11.t5.msg.file}) on your computer. The antivirus quarantined it. Please restart your computer and tell us if you see a warning again.` };
+    case 'd11-act11.6': return { host: f.day11.t6.top.host, imp: f.day11.t6.top.show, min: String(f.day11.t6.top.minutes), fu: f.day11.t6.top.follow,
       need: 'Your decision to disconnect the computer and help to clean or restore it' };
+    case 'd11-act11.7': { const t = f.day11.t7; return { count: String(t.count), mb: String(t.mb),
+      rep: `This morning a harmful program got into ${t.affected.join(', then ')}. ${t.mb} MB of data went out to ${t.egress}. Please disconnect the computer from the network and do not restart it.` }; }
     default: return {};
   }
 }

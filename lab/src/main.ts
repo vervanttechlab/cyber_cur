@@ -1,6 +1,7 @@
 // CTM Virtual Lab: app shell, router and the work page (steps | terminal | Lab Notebook).
 // Pages (hash routes):  #/  Home · #/day/N  Activities · #/lesson/N/k · #/files/N · #/m/<missionId>  work page
 //                        #/workspace · #/progress
+import { dayNo, dayFile } from './missions/day-no';
 import '@xterm/xterm/css/xterm.css';
 import './styles.css';
 import type { Host } from './shell/types';
@@ -15,7 +16,7 @@ import { DAY6 } from './missions/day06';
 import { DAY7 } from './missions/day07';
 import { DAY8 } from './missions/day08';
 import { DAY9 } from './missions/day09';
-import { DAY10 } from './missions/day10';
+import { DAY11 } from './missions/day11';
 import './missions/practice34';
 import { WORKSPACE } from './missions/workspace';
 import type { ScenarioPack } from './missions/types';
@@ -31,17 +32,18 @@ import { copyPlan, sharedHtml, actName, offerHtml, readyHtml, filledAfter, empty
 import { Updates } from './ui/updates';
 import { teamsHtml, teamList, changes as teamChanges, balance, type TeamDraft } from './views/teams';
 import { watchFor, dayVideos, videoTitle } from './missions/watch';
-import { homeHtml, dayHtml, lessonHtml, filesHtml, progressHtml, dayTitle, esc, code, type PageCtx, type Lesson } from './views/pages';
+import { homeHtml, examHtml, dayHtml, lessonHtml, filesHtml, progressHtml, dayTitle, esc, code, type PageCtx, type Lesson } from './views/pages';
 import { buildPayload, autoScore, verdictLabel, when, MANUAL_LABEL, type MySubs } from './ui/submit';
 import { boardHtml, detailHtml, gradesCsv, waiting, traineeHref, type BoardData, type Detail } from './views/board';
 import { monitorHtml, pickMission, type TraineeDetail, type MonitorView } from './views/monitor';
+import { ASSESS_DAY, isActive, postText, postTestLink } from './ui/assess';
 import { BATCH, BATCHES, switchBatch, key as batchKey } from './ui/batch';
 import { activityLogCsv, accomplishmentsCsv, FILTERS, type ClassLog, type LogTrainee } from './ui/activity';
 import { topHtml } from './ui/top';
 import { turnInRows, turnInHtml, asLabState } from './ui/turnin';
 import { solve } from './missions/solve';
 
-const PACKS: ScenarioPack[] = [DAY2, DAY3, DAY4, DAY5, DAY6, DAY7, DAY8, DAY9, DAY10, WORKSPACE];
+const PACKS: ScenarioPack[] = [DAY2, DAY3, DAY4, DAY5, DAY6, DAY7, DAY8, DAY9, DAY11, WORKSPACE];
 const ALL = PACKS.flatMap((p) => p.missions);
 const DAYS = PACKS.filter((p) => p.day > 0);
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -55,7 +57,7 @@ const terms = new Map<HostId, TermView>();
 let activeHost: HostId = 'demo-win';
 let nbTab: 'ws' | 'ev' | 'notes' | 'log' = 'ws';
 let grades: Record<string, Record<string, { ok: boolean; hint?: string }>> = {};
-type Route = { name: 'home' } | { name: 'day'; day: number } | { name: 'lesson'; day: number; k: number } | { name: 'files'; day: number } | { name: 'work'; id: string } | { name: 'progress' } | { name: 'board'; bday?: number } | { name: 'trainee'; email: string; act?: string } | { name: 'teams' } | { name: 'top'; day: number };
+type Route = { name: 'home' } | { name: 'exam' } | { name: 'day'; day: number } | { name: 'lesson'; day: number; k: number } | { name: 'files'; day: number } | { name: 'work'; id: string } | { name: 'progress' } | { name: 'board'; bday?: number } | { name: 'trainee'; email: string; act?: string } | { name: 'teams' } | { name: 'top'; day: number };
 let route: Route = { name: 'home' };
 let topData: ClassLog | null = null, topLimit = 15;   // Top trainees page (renderTop)
 
@@ -71,29 +73,37 @@ const isTrainer = () => !!(st?.trainer && st.token && syncEnabled());
 // ------------------------------------------------------------------ activity gate (trainer opens days in the Sheet)
 /** Days whose Activities the trainer opened (Settings > Open Days). null = not confirmed by the server in this session. */
 let gateDays: number[] | null = null;
+/** Post-Test and Institutional Assessment: the trainer's Activate button (Sheet), null = the Sheet has no answer, use the batch's default. */
+let assessSheet: boolean | null = null;
+const assessOn = () => isActive(BATCH, assessSheet);
+const readAssess = (v: unknown) => { assessSheet = typeof v === 'boolean' ? v : null; };
 /** Activities need a signed-in trainee on an open day. Practice and the Workspace are always open. No sync URL = no gate. */
 function activityOpen(day: number): boolean {
   if (!syncEnabled()) return true;
   if (!st.token) return false;
-  return st.trainer || (!!gateDays && gateDays.includes(day));
+  return st.trainer || (!!gateDays && (day === ASSESS_DAY ? assessOn() : gateDays.includes(day)));
 }
 function gateReason(day: number): string {
   if (!st.token) return 'Sign in online to do the Activities. Practice and the Workspace work offline.';
   if (!gateDays) return 'Cannot reach the lab server right now. Activities open again when you are back online.';
-  return `Day ${day} Activities are closed. Your trainer opens them on the training day. Practice and the Workspace stay open.`;
+  if (day === ASSESS_DAY) return `The Institutional Assessment is not active yet for ${BATCH.name}. Your trainer will activate it and send you the link.`;
+  return `Day ${dayNo(day)} Activities are closed. Your trainer opens them on the training day. Practice and the Workspace stay open.`;
 }
 /** Apply the open days from a server reply; redraw if they changed. */
-function setGate(days: unknown, trainer?: boolean) {
+function setGate(days: unknown, trainer?: boolean, assess?: unknown) {
   if (!Array.isArray(days)) return;
-  const next = days.map(Number);
-  const changed = JSON.stringify(next) !== JSON.stringify(gateDays) || (trainer !== undefined && trainer !== st.trainer);
+  const next = days.map(Number), was = assessOn();
+  readAssess(assess);
+  const changed = was !== assessOn() || JSON.stringify(next) !== JSON.stringify(gateDays) || (trainer !== undefined && trainer !== st.trainer);
   const opened = next.filter((d) => !(gateDays ?? []).includes(d));
   gateDays = next;
   if (trainer !== undefined) st.trainer = trainer;
   if (!changed || !hosts) return;
+  assessFiles();
   if (!leaveLockedActivity()) onRoute(); // re-read the route: a trainer account lands on the Trainer board
-  const mine = opened.filter((d) => packOf(d));
-  if (mine.length && !st.trainer) toast(`🔓 Your trainer opened the Day ${mine.join(', ')} Activities.`);
+  if (!was && assessOn() && !st.trainer) toast('🔓 Your trainer activated the Post-Test and the Institutional Assessment.');
+  const mine = opened.filter((d) => packOf(d) && d !== ASSESS_DAY);
+  if (mine.length && !st.trainer) toast(`🔓 Your trainer opened the Day ${mine.map(dayNo).join(', ')} Activities.`);
 }
 /** On a closed Activity: go back to its day page. True when it moved. */
 function leaveLockedActivity(): boolean {
@@ -226,8 +236,8 @@ function codeStep(info: { name: string; email: string }, masked: string, prev?: 
     e.preventDefault();
     $('verify').setAttribute('disabled', '');
     try {
-      const r = await api<{ token: string; email: string; name: string; seat: number; trainer: boolean; state: LabState | null; updated: number; openDays?: number[] }>('verify', { ...info, code: (f.elements.namedItem('code') as HTMLInputElement).value });
-      gateDays = Array.isArray(r.openDays) ? r.openDays.map(Number) : null;
+      const r = await api<{ token: string; email: string; name: string; seat: number; trainer: boolean; state: LabState | null; updated: number; openDays?: number[]; assess?: boolean | null }>('verify', { ...info, code: (f.elements.namedItem('code') as HTMLInputElement).value });
+      gateDays = Array.isArray(r.openDays) ? r.openDays.map(Number) : null; readAssess(r.assess);
       const local = load();
       const useLocal = local && local.email === r.email && (local.updatedAt ?? 0) > (r.updated ?? 0);
       st = useLocal ? local! : r.state && r.state.version === 1 ? r.state : emptyState(r.name, r.seat, ALL[0].id);
@@ -270,6 +280,7 @@ function boot() {
   facts = seat.facts;
   hosts = { 'demo-win': demoWindows(), 'demo-linux': demoLinux(), 'seat-win': seat.win, 'seat-linux': seat.linux } as Record<HostId, Host>;
   freshWorkspace();
+  assessFiles();
   for (const t of terms.values()) t.dispose();
   terms.clear(); $('terms').innerHTML = '';
   $('who').innerHTML = `<b>${esc(st.name)}</b> · Seat ${String(st.seat).padStart(2, '0')}${st.trainer ? '<span class="trainer-tag">TRAINER</span>' : ''}`;
@@ -278,6 +289,17 @@ function boot() {
   stamp(true); // what was done before the lab kept times gets 0, not today's time
   onRoute();
   pollGate(); // check in now: online list, open days, chat
+}
+
+/** The assessment evidence is on the trainee's hosts only while the assessment is open to them (never in the Workspace copies). */
+function assessFiles() {
+  const mine = /[\\/]assessment[\\/]/, open = activityOpen(ASSESS_DAY);
+  const fresh = open ? seatHosts(st.seat) : null;
+  for (const id of ['seat-win', 'seat-linux', 'ws-seat-win', 'ws-seat-linux'] as HostId[]) {
+    const h = hosts[id]; if (!h) continue;
+    const src = id === 'seat-win' ? fresh?.win : id === 'seat-linux' ? fresh?.linux : null;
+    h.files = src ? { ...Object.fromEntries(Object.entries(src.files).filter(([f]) => mine.test(f))), ...h.files } : Object.fromEntries(Object.entries(h.files).filter(([f]) => !mine.test(f)));
+  }
 }
 
 /** (Re)create the workspace hosts: independent copies, so nothing done there touches the activity hosts. */
@@ -295,6 +317,7 @@ function go(hash: string) { if (location.hash === hash) onRoute(); else location
 function parseRoute(h: string): Route {
   const p = h.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
   const n = Number(p[1]);
+  if (p[0] === 'post-test') return { name: 'exam' };
   if (p[0] === 'day' && packOf(n)) return { name: 'day', day: n };
   if (p[0] === 'lesson' && LESSONS[n]?.parts.length) return { name: 'lesson', day: n, k: p[2] === undefined ? -1 : Number(p[2]) };
   if (p[0] === 'files' && packOf(n)) return { name: 'files', day: n };
@@ -312,6 +335,7 @@ function onRoute() {
   const r = parseRoute(location.hash);
   const day = 'day' in r ? r.day : r.name === 'work' ? ALL.find((m) => m.id === r.id)!.day : 0;
   if ((r.name === 'board' || r.name === 'trainee' || r.name === 'teams' || r.name === 'top') && !isTrainer()) return go('#/');
+  if ((r.name === 'lesson' || r.name === 'files') && r.day === ASSESS_DAY && !activityOpen(ASSESS_DAY)) return go(`#/day/${ASSESS_DAY}`);
   if (r.name === 'board' && r.bday) boardDay = r.bday;
   if (isTrainer() && r.name === 'day' && (!board || Date.now() - board.generated > 60000)) loadBoard(); // the class results on the Day page
   if (r.name === 'work') {
@@ -331,7 +355,8 @@ window.addEventListener('hashchange', onRoute);
 
 function pageCtx(): PageCtx {
   return { packs: PACKS.filter((p) => p.day > 0), st, lessons: LESSONS, activityOpen, gateReason, activityDone,
-    openToday: (d) => !!gateDays?.includes(d), score: (m) => (hidden(m) ? null : score(m)), sub: (m) => mySubs?.latest[m.id], redo: (m) => mySubs?.redo[m.id], trainer: isTrainer(), cls };
+    exam: { open: !!st.token && assessOn(), url: postTestLink(BATCH), batch: BATCH.name },
+    openToday: (d) => (d === ASSESS_DAY ? assessOn() : !!gateDays?.includes(d)), score: (m) => (hidden(m) ? null : score(m)), sub: (m) => mySubs?.latest[m.id], redo: (m) => mySubs?.redo[m.id], trainer: isTrainer(), cls };
 }
 
 function renderAll() {
@@ -351,10 +376,11 @@ function renderChrome() {
   const crumbs: [string, string][] = [[homeL, '#/']];
   let back: [string, string] | null = null;
   const dayOf = r.name === 'work' ? mission().day : 'day' in r ? r.day : 0;
-  if (dayOf > 0) crumbs.push([`Day ${dayOf}`, `#/day/${dayOf}`]);
+  if (dayOf > 0) crumbs.push([`Day ${dayNo(dayOf)}`, `#/day/${dayOf}`]);
+  if (r.name === 'exam') { crumbs.push(['Day 10 · Post-Test', '']); back = [homeL, '#/']; }
   if (r.name === 'day') back = [homeL, '#/'];
-  if (r.name === 'lesson') { crumbs.push(['Lesson', '']); back = [`Day ${r.day}`, `#/day/${r.day}`]; }
-  if (r.name === 'files') { crumbs.push(['Files', '']); back = [`Day ${r.day}`, `#/day/${r.day}`]; }
+  if (r.name === 'lesson') { crumbs.push(['Lesson', '']); back = [`Day ${dayNo(r.day)}`, `#/day/${r.day}`]; }
+  if (r.name === 'files') { crumbs.push(['Files', '']); back = [`Day ${dayNo(r.day)}`, `#/day/${r.day}`]; }
   if (r.name === 'progress') { crumbs.push(['My progress', '']); back = ['Home', '#/']; }
   if (r.name === 'board') { crumbs.splice(0, 1, ['Trainer board', '']); back = null; }
   if (r.name === 'trainee') { crumbs.push([tdata?.email === r.email ? tdata.name || r.email : r.email, '']); back = ['Board', '#/']; }
@@ -363,7 +389,7 @@ function renderChrome() {
   if (r.name === 'work') {
     const m = mission();
     crumbs.push([m.kind === 'workspace' ? 'Workspace' : m.title.replace(/ · .*/, '').replace(/^Practice: /, 'Practice '), '']);
-    back = m.day > 0 ? [`Day ${m.day}`, `#/day/${m.day}`] : [homeL, '#/'];
+    back = m.day > 0 ? [`Day ${dayNo(m.day)}`, `#/day/${m.day}`] : [homeL, '#/'];
   }
   $('crumbs').innerHTML = crumbs.map(([t, h], i) => i === crumbs.length - 1 ? `<span class="cur">${esc(t)}</span>` : `<a href="${h}">${esc(t)}</a><span class="sep">/</span>`).join('');
   const b = $<HTMLAnchorElement>('tb-back'); b.hidden = !back;
@@ -375,13 +401,13 @@ function renderChrome() {
     ? link('#/', r.name === 'board' || r.name === 'trainee', '<span class="sn-n">▦</span><span class="sn-t">Trainer board</span>') + link('#/teams', r.name === 'teams', '<span class="sn-n">👥</span><span class="sn-t">Teams</span>') + link(`#/top/${boardDay || ''}`, r.name === 'top', '<span class="sn-n">🏆</span><span class="sn-t">Top trainees</span>') + link('#/report', false, '<span class="sn-n">☷</span><span class="sn-t">Class report</span>', 'sn-report')
     : link('#/', r.name === 'home', '<span class="sn-n">⌂</span><span class="sn-t">Home</span>')) +
     `<div class="sn-h">${tr ? 'Days · class view and preview' : 'Training days'}</div>` + DAYS.map((p) => {
-      return link(`#/day/${p.day}`, curDay === p.day, `<span class="sn-n">${p.day}</span><span class="sn-t">${esc(dayTitle(p))}</span>${gateDays?.includes(p.day) ? '<span class="sn-live" title="Activities open today"></span>' : ''}`);
+      return (p.day === ASSESS_DAY ? link('#/post-test', r.name === 'exam', '<span class="sn-n">10</span><span class="sn-t">Post-Test</span>') : '') + link(`#/day/${p.day}`, curDay === p.day, `<span class="sn-n">${dayNo(p.day)}</span><span class="sn-t">${esc(dayTitle(p))}</span>${(p.day === ASSESS_DAY ? assessOn() : gateDays?.includes(p.day)) ? '<span class="sn-live" title="Activities open today"></span>' : ''}`);
     }).join('') +
     `<div class="sn-h">More</div>` + link('#/workspace', r.name === 'work' && mission().kind === 'workspace', '<span class="sn-n">›_</span><span class="sn-t">Workspace</span>') +
     (tr ? '' : link('#/progress', r.name === 'progress', '<span class="sn-n">✓</span><span class="sn-t">My progress</span>'));
   $('sidenav').querySelector<HTMLAnchorElement>('.sn-report')?.addEventListener('click', (e) => { e.preventDefault(); openReport(boardDay || undefined); });
   const dayN = curDay || latestDay();
-  $('bottomnav').innerHTML = (tr ? link('#/', r.name === 'board', '<span class="bn-i">▦</span>Board') : link('#/', r.name === 'home', '<span class="bn-i">⌂</span>Home')) + link(`#/day/${dayN}`, curDay > 0, `<span class="bn-i">☰</span>Day ${dayN}`) +
+  $('bottomnav').innerHTML = (tr ? link('#/', r.name === 'board', '<span class="bn-i">▦</span>Board') : link('#/', r.name === 'home', '<span class="bn-i">⌂</span>Home')) + link(`#/day/${dayN}`, curDay > 0, `<span class="bn-i">☰</span>Day ${dayNo(dayN)}`) +
     link('#/workspace', r.name === 'work' && mission().kind === 'workspace', '<span class="bn-i">›_</span>Workspace') + link('#/progress', r.name === 'progress', '<span class="bn-i">✓</span>Progress');
 }
 
@@ -389,9 +415,10 @@ function renderChrome() {
 function renderPage() {
   const c = pageCtx(), r = route, v = $('view');
   if (r.name === 'home') v.innerHTML = homeHtml(c);
+  else if (r.name === 'exam') v.innerHTML = examHtml(c);
   else if (r.name === 'day') {
     v.innerHTML = dayHtml(c, r.day);
-    $('btn-day-videos')?.addEventListener('click', () => openVideos(dayVideos(packOf(r.day)!), `Day ${r.day} demo videos`));
+    $('btn-day-videos')?.addEventListener('click', () => openVideos(dayVideos(packOf(r.day)!), `Day ${dayNo(r.day)} demo videos`));
     $('btn-day-export')?.addEventListener('click', () => exportNotebook(r.day));
   } else if (r.name === 'lesson') {
     const L = LESSONS[r.day];
@@ -423,7 +450,7 @@ function renderMissions() {
     <h3>Steps · ${(st.done[m.id] ?? []).length}/${m.steps.length} done</h3>
     <ol class="steps">${m.steps.map((s) => stepHtml(m, s.id)).join('')}</ol>
     ${isActivity(m) && m.worksheet ? '<p class="small muted">When the steps are done, fill in the worksheet in the <b>Lab Notebook</b> and press <b>' + (m.assess ? 'Save and check for blanks' : 'Check my answers') + '</b>.</p>' : ''}
-    ${m.kind === 'practice' ? `<p class="small muted">Then do the activities of <a href="#/day/${P.day}">Day ${P.day}</a> on your own hosts.</p>` : ''}`;
+    ${m.kind === 'practice' ? `<p class="small muted">Then do the activities of <a href="#/day/${P.day}">Day ${dayNo(P.day)}</a> on your own hosts.</p>` : ''}`;
   $('missions').querySelectorAll<HTMLButtonElement>('button[data-hint]').forEach((b) => b.onclick = () => { b.parentElement!.querySelector('.hint')!.classList.toggle('show'); });
   $('missions').querySelectorAll<HTMLButtonElement>('button[data-manual]').forEach((b) => b.onclick = () => {
     const m = mission(); const set = new Set(st.done[m.id] ?? []);
@@ -655,7 +682,7 @@ function renderNotebook() {
     return;
   }
   const tabs: [typeof nbTab, string][] = [['ws', 'Worksheet'], ['ev', `Evidence (${st.evidence.filter((e) => (e.day ?? 2) === m.day).length})`], ['notes', 'Notes'], ['log', 'Command log']];
-  $('nb-tabs').innerHTML = `<div class="nb-title">Lab Notebook · Day ${m.day}</div>` + tabs.map(([k, l]) => `<button role="tab" class="tab ${nbTab === k ? 'active' : ''}" data-t="${k}">${l}</button>`).join('');
+  $('nb-tabs').innerHTML = `<div class="nb-title">Lab Notebook · Day ${dayNo(m.day)}</div>` + tabs.map(([k, l]) => `<button role="tab" class="tab ${nbTab === k ? 'active' : ''}" data-t="${k}">${l}</button>`).join('');
   $('nb-tabs').querySelectorAll<HTMLButtonElement>('button').forEach((b) => b.onclick = () => { nbTab = b.dataset.t as typeof nbTab; renderNotebook(); });
   const body = $('nb-body');
   if (nbTab === 'ws') {
@@ -698,7 +725,7 @@ $('btn-check').onclick = () => {
     const left = m.steps.length - (st.done[m.id] ?? []).length;
     return toast(`Saved: ${answered(m)}.${left ? ` ${left} step(s) not done yet.` : ''} When nothing is blank, press <b>Submit</b>.`);
   }
-  if (daysDone() > before) { renderChrome(); toast(`🎉 Day ${m.day} finished: every activity done!`); }
+  if (daysDone() > before) { renderChrome(); toast(`🎉 Day ${dayNo(m.day)} finished: every activity done!`); }
   else if (activityDone(m)) toast(`✓ ${esc(m.title)} finished.`);
   else if (!st.checked?.[ws.id]) toast('Fill in some answers first, then check.');
   else { const sc = score(m); if (sc) toast(`${sc.ok} of ${sc.total} checked answers correct.${sc.ok < sc.total ? ' Hover over a ✗ for a hint.' : ''}${(st.done[m.id] ?? []).length < m.steps.length ? ' Finish every step too.' : ''}`); }
@@ -782,7 +809,7 @@ function toast(html: string) {
 }
 
 function exportHtml(day: number) { regrade(); const p = packOf(day)!; return notebookHtml(st, day, p.missions, (m) => (m.worksheet && !hidden(m) ? grades[m.worksheet.id] ?? {} : {})); }
-function exportNotebook(day: number) { download(`Day${String(day).padStart(2, '0')}_Lab_Notebook_${st.name.replace(/[^\w]+/g, '_')}_Seat${String(st.seat).padStart(2, '0')}.doc`, exportHtml(day)); }
+function exportNotebook(day: number) { download(`Day${dayFile(day, 2)}_Lab_Notebook_${st.name.replace(/[^\w]+/g, '_')}_Seat${String(st.seat).padStart(2, '0')}.doc`, exportHtml(day)); }
 
 $('btn-pin-last').onclick = () => { const t = terms.get(activeHost); if (t) pin(t.lastOutput, t.lastLine); };
 $('btn-pin-sel').onclick = () => { const t = terms.get(activeHost); if (t) pin(t.term.getSelection(), t.lastLine || '(selection)'); };
@@ -869,7 +896,7 @@ function openSubmit() {
       dlg.innerHTML = `<div class="sform"><div class="kicker">Activity submitted</div><h2>✓ ${esc(m.title.replace(/ · .*/, ''))} is with your trainer</h2>
         <p>Attempt ${r.attempt}${hidden(m) ? '' : ` · auto-checked score <b>${p.auto} / ${p.max}</b>`}${r.late ? ' · sent while the Activities were closed (marked late)' : ''}.</p>
         <p class="small muted">Your trainer's verdict and feedback appear here in the lab (Day page and My progress).</p>
-        <div class="btnrow">${next ? `<a class="btn primary" href="#/m/${next.id}" data-close>Next: ${esc(next.title.replace(/ · .*/, ''))} ›</a>` : ''}<a class="btn ${next ? '' : 'primary'}" href="#/day/${m.day}" data-close>Back to Day ${m.day}</a><button class="btn quiet" data-close>Stay here</button></div></div>`;
+        <div class="btnrow">${next ? `<a class="btn primary" href="#/m/${next.id}" data-close>Next: ${esc(next.title.replace(/ · .*/, ''))} ›</a>` : ''}<a class="btn ${next ? '' : 'primary'}" href="#/day/${m.day}" data-close>Back to Day ${dayNo(m.day)}</a><button class="btn quiet" data-close>Stay here</button></div></div>`;
       dlg.querySelectorAll<HTMLElement>('[data-close]').forEach((x) => x.addEventListener('click', () => dlg.close()));
     } catch (err) {
       const msg = (err as Error).message;
@@ -910,7 +937,8 @@ async function renderBoard(refresh = false) {
   }
   if (route.name !== 'board') return;
   if (!boardDay) boardDay = board.openDays.find((d) => packOf(d)) ?? board.subs.map((s) => s.day).sort((a, b) => b - a)[0] ?? DAYS[0].day;
-  v.innerHTML = boardHtml(board, PACKS, boardDay);
+  v.innerHTML = boardHtml(board, PACKS, boardDay, { batch: BATCH.name, on: assessOn(), exam: !!postTestLink(BATCH), text: postText(BATCH) });
+  wireAssess();
   const kick = v.querySelector('.pagehead .kicker'); if (kick && batchLabel()) kick.textContent = `${batchLabel()} · ${kick.textContent}`;
   ($('bd-day') as HTMLSelectElement).onchange = (e) => { boardDay = Number((e.target as HTMLSelectElement).value); history.replaceState(null, '', `#/board/${boardDay}`); document.body.dataset.route = location.hash; renderBoard(); };
   $('bd-refresh').onclick = () => renderBoard(true);
@@ -922,6 +950,35 @@ async function renderBoard(refresh = false) {
   v.querySelectorAll<HTMLButtonElement>('.bcell').forEach((b) => b.onclick = () => b.classList.contains('live') ? go(traineeHref(b.dataset.email!, b.dataset.act!)) : openDetail(b.dataset.email!, b.dataset.act!));
   v.querySelectorAll<HTMLButtonElement>('.bd-day').forEach((b) => b.onclick = () => markDay(b, b.dataset.email!, boardDay));
   v.querySelectorAll<HTMLButtonElement>('.bd-turnin').forEach((b) => b.onclick = () => openTurnIn(b.dataset.email!, boardDay));
+}
+
+/** Trainer board card: activate or lock the Post-Test and the Institutional Assessment for this batch, and share both links. */
+let postDraft: string | null = null, postOpen = false;
+function wireAssess() {
+  const b = $<HTMLButtonElement>('as-toggle'), msg = $<HTMLTextAreaElement>('as-text');
+  const det = msg.closest('details') as HTMLDetailsElement;
+  if (postDraft !== null) msg.value = postDraft; // the board redraws every minute: keep the trainer's edits
+  det.open = postOpen;
+  msg.oninput = () => { postDraft = msg.value; }; det.ontoggle = () => { postOpen = det.open; };
+  b.onclick = async () => {
+    const on = !assessOn(), label = b.textContent;
+    if (!b.dataset.sure) {
+      b.dataset.sure = '1'; b.textContent = `Sure? Click again to ${on ? 'activate' : 'lock'}`;
+      setTimeout(() => { if (b.isConnected && !b.disabled) { delete b.dataset.sure; b.textContent = label; } }, 4000);
+      return;
+    }
+    b.disabled = true; b.textContent = 'Saving…';
+    try { const r = await api<{ assess: boolean }>('assessSet', { token: st.token, on }); readAssess(r.assess); renderAll(); toast(`${esc(BATCH.name)}: the Post-Test and the Institutional Assessment are now ${r.assess ? 'ACTIVE' : 'LOCKED'}.`); }
+    catch (e) { const m = (e as Error).message; b.disabled = false; delete b.dataset.sure; b.textContent = label; toast(`${esc(m)}${/Unknown action/.test(m) ? ` Paste the new Code.gs in the ${esc(BATCH.name)} Sheet and deploy a new version first.` : ''}`); }
+  };
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(msg.value); } catch { det.open = true; msg.focus(); msg.select(); document.execCommand('copy'); }
+    toast('Copied. Paste it in your Messenger group chat.');
+  };
+  $('as-copy').onclick = copy;
+  const sh = $<HTMLButtonElement>('as-share');
+  if (typeof navigator.share !== 'function') sh.hidden = true;
+  sh.onclick = () => { navigator.share({ text: msg.value }).catch((e) => { if ((e as Error).name !== 'AbortError') void copy(); }); };
 }
 
 /** "✉ Manual submission…": record work sent outside the lab (e.g. Messenger) as Manual submission · Verified, dated when received. */
@@ -965,7 +1022,7 @@ async function openTurnIn(email: string, day: number) {
       board.redo = board.redo.filter((y) => !(y.email === email && r.subs.some((s) => s.act === y.act)));
     }
     dlg.close(); renderBoard();
-    toast(`${esc(x.name || email)} · Day ${day}: ${r.submitted} activit${r.submitted === 1 ? 'y' : 'ies'} recorded as ${MANUAL_LABEL}${competent ? ', Competent' : ''}`);
+    toast(`${esc(x.name || email)} · Day ${dayNo(day)}: ${r.submitted} activit${r.submitted === 1 ? 'y' : 'ies'} recorded as ${MANUAL_LABEL}${competent ? ', Competent' : ''}`);
   };
 }
 
@@ -973,7 +1030,7 @@ async function openTurnIn(email: string, day: number) {
 async function markDay(b: HTMLButtonElement, email: string, day: number) {
   if (!b.dataset.sure) {
     b.dataset.sure = '1'; b.classList.add('primary'); b.textContent = 'Sure? Click again';
-    setTimeout(() => { if (b.isConnected && !b.disabled) { delete b.dataset.sure; b.classList.remove('primary'); b.textContent = `✓ Day ${day} C`; } }, 4000);
+    setTimeout(() => { if (b.isConnected && !b.disabled) { delete b.dataset.sure; b.classList.remove('primary'); b.textContent = `✓ Day ${dayNo(day)} C`; } }, 4000);
     return;
   }
   const acts = packOf(day)!.missions.filter((m) => m.kind === 'activity');
@@ -981,7 +1038,7 @@ async function markDay(b: HTMLButtonElement, email: string, day: number) {
   let r: { marked: number; subs: BoardData['subs'] };
   try { r = await api('gradeDay', { token: st.token, email, day, acts: acts.map((m) => ({ act: m.id, title: m.title })) }); }
   catch (e) {
-    b.disabled = false; delete b.dataset.sure; b.classList.remove('primary'); b.textContent = `✓ Day ${day} C`;
+    b.disabled = false; delete b.dataset.sure; b.classList.remove('primary'); b.textContent = `✓ Day ${dayNo(day)} C`;
     return toast(`${esc((e as Error).message)}${/Unknown action/.test((e as Error).message) ? ' Paste the new Code.gs and deploy a new version.' : ''}`);
   }
   if (board) {
@@ -990,7 +1047,7 @@ async function markDay(b: HTMLButtonElement, email: string, day: number) {
   }
   const t = board?.trainees.find((x) => x.email === email);
   renderBoard();
-  toast(`${esc(t?.name || email)} · Day ${day}: ${r.marked ? `${r.marked} activit${r.marked === 1 ? 'y' : 'ies'} marked Competent` : 'already all Competent'}`);
+  toast(`${esc(t?.name || email)} · Day ${dayNo(day)}: ${r.marked ? `${r.marked} activit${r.marked === 1 ? 'y' : 'ies'} marked Competent` : 'already all Competent'}`);
 }
 
 /** Grade answers with the trainee's own seat hosts (rebuilt from the seat number, kept for the session). */
@@ -1057,7 +1114,7 @@ function openLogExport() {
   dlg.innerHTML = `<div class="dhead"><div><div class="kicker">Trainer board</div><h2>Download the class activity log</h2></div><button class="btn quiet" id="lx-close">Close</button></div>
     <form class="dbody lxform" id="lx-form">
       <div class="label">Days</div>
-      <label class="radio"><input type="radio" name="lx-day" value="${boardDay}" checked> <span>Day ${boardDay} only</span></label>
+      <label class="radio"><input type="radio" name="lx-day" value="${boardDay}" checked> <span>Day ${dayNo(boardDay)} only</span></label>
       <label class="radio"><input type="radio" name="lx-day" value="0"> <span>All days</span></label>
       <div class="label">What</div>
       <label class="radio"><input type="radio" name="lx-what" value="sum" checked> <span><b>Accomplishments summary</b><br><span class="small muted">One row per trainee and mission: started, steps done, answer checks and score, finished, submitted, verdict, each with its date and time.</span></span></label>
@@ -1085,9 +1142,9 @@ function openLogExport() {
     }
     const name = ({ sum: 'Accomplishments', done: 'Accomplished_Events', all: 'Activity_Log' } as Record<string, string>)[what] ?? 'Activity_Log';
     const text = what === 'sum' ? accomplishmentsCsv(data, PACKS) : activityLogCsv(data, PACKS, what === 'done' ? kinds : []);
-    download(`CTM_${name}_${day ? `Day${day}` : 'All_Days'}_${new Date().toISOString().slice(0, 10)}.csv`, text, 'text/csv;charset=utf-8');
+    download(`CTM_${name}_${day ? `Day${dayFile(day)}` : 'All_Days'}_${new Date().toISOString().slice(0, 10)}.csv`, text, 'text/csv;charset=utf-8');
     dlg.close();
-    toast(`Downloaded: ${name.replace(/_/g, ' ')} (${day ? `Day ${day}` : 'all days'}).`);
+    toast(`Downloaded: ${name.replace(/_/g, ' ')} (${day ? `Day ${dayNo(day)}` : 'all days'}).`);
   };
 }
 
@@ -1160,7 +1217,7 @@ function renderTeamBar() {
   if (!onWork() || !isActivity(m) || !m.worksheet || !info || !info.team || isTrainer()) { el.className = ''; el.innerHTML = ''; return; }
   if (!info.shareDays.includes(m.day)) {
     el.className = 'teambar off';
-    el.innerHTML = `🤝 Answer sharing in ${esc(info.team)} is off for Day ${m.day}. You can still ask your team in the <button class="link" id="tb-chat">team chat</button>.`;
+    el.innerHTML = `🤝 Answer sharing in ${esc(info.team)} is off for Day ${dayNo(m.day)}. You can still ask your team in the <button class="link" id="tb-chat">team chat</button>.`;
     $('tb-chat').onclick = () => social.open('chat');
     return;
   }
@@ -1437,7 +1494,7 @@ function drawTeams() {
 // ------------------------------------------------------------------ start
 const daysDone = () => DAYS.filter((p) => dayDone(p.day)).length;
 function announceDayDone(before: number) {
-  if (daysDone() > before) { renderChrome(); toast(`🎉 Day ${mission().day} finished: every activity done!`); }
+  if (daysDone() > before) { renderChrome(); toast(`🎉 Day ${dayNo(mission().day)} finished: every activity done!`); }
 }
 
 onStatus(setSyncChip);
@@ -1447,7 +1504,7 @@ function pollGate() {
   if (!syncEnabled() || !st?.token) return;
   const m = mission();
   api<StatusReply>('status', { token: st.token, mission: !onWork() ? 'Browsing the lab' : m.kind === 'workspace' ? 'Workspace' : m.title })
-    .then((r) => { setGate(r.openDays, r.trainer); setSubs((r as StatusReply & { subs?: MySubs }).subs); social.update(r); }).catch(() => { /* keep the last known gate */ });
+    .then((r) => { setGate(r.openDays, r.trainer, (r as StatusReply & { assess?: boolean | null }).assess); setSubs((r as StatusReply & { subs?: MySubs }).subs); social.update(r); }).catch(() => { /* keep the last known gate */ });
 }
 const social = new Social(api, () => st?.token, () => st?.email ?? '', toast, pollGate, {
   actTitle: (id) => ALL.find((m) => m.id === id)?.title ?? id,
@@ -1477,9 +1534,9 @@ if (saved) {
   st = saved; boot();
   // Signed in before: pick up newer progress saved on another computer, or ask to sign in again
   if (syncEnabled() && saved.token) {
-    api<{ state: LabState | null; updated: number; trainer: boolean; openDays?: number[] }>('load', { token: saved.token }).then((r) => {
+    api<{ state: LabState | null; updated: number; trainer: boolean; openDays?: number[]; assess?: boolean | null }>('load', { token: saved.token }).then((r) => {
       st.trainer = r.trainer;
-      gateDays = Array.isArray(r.openDays) ? r.openDays.map(Number) : gateDays;
+      gateDays = Array.isArray(r.openDays) ? r.openDays.map(Number) : gateDays; readAssess(r.assess); assessFiles();
       if (r.state && r.updated > (st.updatedAt ?? 0)) { st = { ...r.state, token: saved.token, email: saved.email, trainer: r.trainer }; save(st); boot(); toast('Loaded your newer progress from another computer.'); }
       else { setSyncChip({ kind: 'saved', text: 'Saved online' }); if (!leaveLockedActivity()) renderAll(); }
     }).catch((err) => {

@@ -9,7 +9,7 @@ import { DAY6 } from '../src/missions/day06';
 import { DAY7 } from '../src/missions/day07';
 import { DAY8 } from '../src/missions/day08';
 import { DAY9 } from '../src/missions/day09';
-import { DAY10 } from '../src/missions/day10';
+import { DAY11 } from '../src/missions/day11';
 import '../src/missions/practice34';
 import { seatHosts, demoLinux, demoWindows } from '../src/hosts/hosts';
 import { newSession, run } from '../src/shell/shell';
@@ -19,7 +19,7 @@ import { foldersLine, missionFolders } from '../src/missions/folders';
 const seat = seatHosts(7);
 const hosts = { 'demo-win': demoWindows(), 'demo-linux': demoLinux(), 'seat-win': seat.win, 'seat-linux': seat.linux } as Record<HostId, ReturnType<typeof demoLinux>>;
 const ctx = { facts: seat.facts, hosts };
-const ALL = [DAY2, DAY3, DAY4, DAY5, DAY6, DAY7, DAY8, DAY9, DAY10].flatMap((p) => p.missions);
+const ALL = [DAY2, DAY3, DAY4, DAY5, DAY6, DAY7, DAY8, DAY9, DAY11].flatMap((p) => p.missions);
 const m = (id: string) => ALL.find((x) => x.id === id)!;
 
 describe('every step hint completes its own step and runs cleanly', () => {

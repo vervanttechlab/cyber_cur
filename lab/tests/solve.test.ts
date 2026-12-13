@@ -3,14 +3,14 @@
 import { describe, it, expect } from 'vitest';
 import { DAY2 } from '../src/missions/day02'; import { DAY3 } from '../src/missions/day03'; import { DAY4 } from '../src/missions/day04';
 import { DAY5 } from '../src/missions/day05'; import { DAY6 } from '../src/missions/day06'; import { DAY7 } from '../src/missions/day07';
-import { DAY8 } from '../src/missions/day08'; import { DAY9 } from '../src/missions/day09'; import { DAY10 } from '../src/missions/day10';
+import { DAY8 } from '../src/missions/day08'; import { DAY9 } from '../src/missions/day09'; import { DAY11 } from '../src/missions/day11';
 import { seatHosts, demoWindows, demoLinux } from '../src/hosts/hosts';
 import type { HostId } from '../src/missions/types';
 import type { Host } from '../src/shell/types';
 import { autoScore } from '../src/ui/submit';
 import { solve } from '../src/missions/solve';
 
-const acts = [DAY2, DAY3, DAY4, DAY5, DAY6, DAY7, DAY8, DAY9, DAY10].flatMap((p) => p.missions).filter((m) => m.kind === 'activity');
+const acts = [DAY2, DAY3, DAY4, DAY5, DAY6, DAY7, DAY8, DAY9, DAY11].flatMap((p) => p.missions).filter((m) => m.kind === 'activity');
 const dw = demoWindows(), dl = demoLinux();
 
 describe('answer key for Manual submission · Verified records', () => {

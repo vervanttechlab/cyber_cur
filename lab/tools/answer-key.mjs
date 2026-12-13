@@ -25,7 +25,7 @@ const rows = seats.map((f) => `<tr><td><b>${String(f.seat).padStart(2, '0')}</b>
   <td class="u"><b>${f.linux.unexpected.port}</b> · ${esc(f.linux.unexpected.proc)} (PID ${f.linux.unexpected.pid})<br><small>${esc(f.linux.unexpected.why)}</small></td></tr>`).join('');
 const lc = LOG_COUNTER.run(DAY2_ASSETS['web_access.log']);
 
-const html = `<!doctype html><html><head><meta charset="utf-8"><title>Virtual Lab Answer Key Days 2-10</title><style>
+const html = `<!doctype html><html><head><meta charset="utf-8"><title>Virtual Lab Answer Key Days 2-15</title><style>
 body{font-family:Calibri,Arial,sans-serif;font-size:10.5pt;color:#1B2A41;margin:20px} h1{color:#1F3864;margin:0} h2{color:#1F3864;margin-top:22px}
 table{border-collapse:collapse;width:100%} th,td{border:1px solid #D5E0EE;padding:4px 6px;vertical-align:top;text-align:left} th{background:#1F3864;color:#fff}
 tr:nth-child(even) td{background:#F6F8FB} .u{background:#FFF4D6!important} small{color:#5B6B82} pre{font-family:Consolas,monospace;font-size:9.5pt;background:#F6F8FB;border:1px solid #D5E0EE;padding:8px}
@@ -165,18 +165,22 @@ ${seats.map((f) => { const d = f.day8; return `<tr${d.fails ? ' class="u"' : ''}
 <table><tr><th>Seat</th><th>Failed actions</th><th>IT Department Manager (E4)</th><th>Vendor case (E3)</th></tr>
 ${seats.map((f) => { const d = f.day9; return `<tr><td><b>${String(f.seat).padStart(2, '0')}</b></td><td>${d.failures.map((x) => `${x.event} (${x.rule})`).join(', ')}</td><td>${d.failures.some((x) => x.rule === 'E4') ? 'Yes' : 'No'}</td><td>${d.vendorCase ? 'Yes' : 'No'}</td></tr>`; }).join('')}
 </table>
-<h1 style="margin-top:34px">Day 10 Institutional Assessment (every answer is per seat)</h1>
-<p>Trainees do not see ✓ or ✗. Rules: ~/day10/soc_sop.txt. Written answers: read them yourself, the lab only checks key words.</p>
+<h1 style="margin-top:34px">Day 11–15 Institutional Assessment (every answer is per seat)</h1>
+<p>Trainees do not see ✓ or ✗. Rules: ~/assessment/soc_sop.txt. Written answers: read them yourself, the lab only checks key words.</p>
 <h2>Tasks 1 to 3</h2>
 <table><tr><th>Seat</th><th>1 · Red flag</th><th>1 · Late alert</th><th>1 · New</th><th>1 · Reports</th><th>2 · Alerts (detection, threat, priority)</th><th>2 · Ticket facts</th><th>3 · Report to the Shift Lead</th></tr>
-${seats.map((f) => { const { t1, t2, t3 } = f.day10; return `<tr><td><b>${String(f.seat).padStart(2, '0')}</b></td><td>${t1.red} · ${t1.redHost}</td><td>${t1.late} · ${t1.lateMin} min</td><td>${t1.waiting}</td><td>${Object.entries(t1.reports).map(([id, n]) => `${id}: ${n.startsWith('Link') ? 'link to the red flag' : 'do not comply, call directory'}`).join('<br>')}</td><td>${Object.entries(t2.alerts).map(([id, a]) => `${id}: ${a.det}, ${a.threat}, ${a.pri}`).join('<br>')}</td><td>${t2.id} · ${t2.host}: ${esc(t2.show)}</td><td>${Object.entries(t3).map(([h, a]) => a.report === 'Yes' ? `<b>${h}</b>: ${esc(a.why)}` : `${h}: OK`).join('<br>')}</td></tr>`; }).join('')}
+${seats.map((f) => { const { t1, t2, t3 } = f.day11; return `<tr><td><b>${String(f.seat).padStart(2, '0')}</b></td><td>${t1.red} · ${t1.redHost}</td><td>${t1.late} · ${t1.lateMin} min</td><td>${t1.waiting}</td><td>${Object.entries(t1.reports).map(([id, n]) => `${id}: ${n.startsWith('Link') ? 'link to the red flag' : 'do not comply, call directory'}`).join('<br>')}</td><td>${Object.entries(t2.alerts).map(([id, a]) => `${id}: ${a.det}, ${a.threat}, ${a.pri}`).join('<br>')}</td><td>${t2.id} · ${t2.host}: ${esc(t2.show)}</td><td>${Object.entries(t3).map(([h, a]) => a.report === 'Yes' ? `<b>${h}</b>: ${esc(a.why)}` : `${h}: OK`).join('<br>')}</td></tr>`; }).join('')}
 </table>
 <h2>Tasks 4 to 6</h2>
 <table><tr><th>Seat</th><th>4 · Samples (verdict, action)</th><th>4 · Own workstation</th><th>5 · Cases</th><th>5 · Message to</th><th>5 · Failed events</th><th>6 · Escalations</th><th>6 · Urgent record</th></tr>
-${seats.map((f) => { const { t4, t5, t6 } = f.day10, d = f.day8; return `<tr><td><b>${String(f.seat).padStart(2, '0')}</b></td><td>${Object.keys(t4.hash).map((id) => `${id}: ${t4.hash[id]}, ${t4.act[id]}`).join('<br>')}</td><td>${d.sigAfter}; full scan; ${esc(d.path.split('\\').pop())}; succeeded: ${d.fails ? 'No' : 'Yes'}</td><td>${Object.entries(t5.next).map(([id, n]) => `${id}: ${esc(n)}`).join('<br>')}</td><td>${t5.msg.who} (${t5.msg.file})</td><td>${t5.events.join(', ')}</td><td>${t6.rows.map((x, i) => `${i + 1}. ${x.host} · ${x.event} · ${x.rule}`).join('<br>')}</td><td>${t6.top.host} · ${t6.top.rule} · ${t6.top.minutes} min · follow up ${t6.top.follow}<br>${esc(t6.top.show)}</td></tr>`; }).join('')}
+${seats.map((f) => { const { t4, t5, t6 } = f.day11, d = f.day8; return `<tr><td><b>${String(f.seat).padStart(2, '0')}</b></td><td>${Object.keys(t4.hash).map((id) => `${id}: ${t4.hash[id]}, ${t4.act[id]}`).join('<br>')}</td><td>${d.sigAfter}; full scan; ${esc(d.path.split('\\').pop())}; succeeded: ${d.fails ? 'No' : 'Yes'}</td><td>${Object.entries(t5.next).map(([id, n]) => `${id}: ${esc(n)}`).join('<br>')}</td><td>${t5.msg.who} (${t5.msg.file})</td><td>${t5.events.join(', ')}</td><td>${t6.rows.map((x, i) => `${i + 1}. ${x.host} · ${x.event} · ${x.rule}`).join('<br>')}</td><td>${t6.top.host} · ${t6.top.rule} · ${t6.top.minutes} min · follow up ${t6.top.follow}<br>${esc(t6.top.show)}</td></tr>`; }).join('')}
+</table>
+<h2>Task 7</h2>
+<table><tr><th>Seat</th><th>Notify</th><th>Got in by</th><th>Installed</th><th>Affected, in order</th><th>Moved by</th><th>Ingress from</th><th>Egress to</th></tr>
+${seats.map((f) => { const t = f.day11.t7; return `<tr><td><b>${String(f.seat).padStart(2, '0')}</b></td><td>${Object.entries(t.notify).map(([id, n]) => `${id}: ${n}`).join('<br>')}</td><td>${t.entry}</td><td>${t.inst}</td><td>${t.affected.join(' → ')} (${t.count})</td><td>${t.move}</td><td>${t.ingress}</td><td>${t.egress} · ${t.mb} MB</td></tr>`; }).join('')}
 </table>
 </body></html>`;
 mkdirSync(resolve(root, 'trainer'), { recursive: true });
-const out = resolve(root, 'trainer', 'Virtual_Lab_Answer_Key_Days_2-10.html');
+const out = resolve(root, 'trainer', 'Virtual_Lab_Answer_Key_Days_2-15.html');
 writeFileSync(out, html);
 console.log('wrote', out);

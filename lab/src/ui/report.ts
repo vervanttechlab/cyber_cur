@@ -1,6 +1,7 @@
 // Class report for trainer accounts: who has signed in to the lab, who is following the demo videos and
 // practice missions, and who has started or finished each activity. The raw data comes from the sync
 // server (report action in sync/Code.gs); everything here is plain functions so it can be unit-tested.
+import { dayNo } from '../missions/day-no';
 import type { Mission, ScenarioPack } from '../missions/types';
 import { stampOf } from './activity';
 
@@ -85,9 +86,9 @@ export function reportHtml(data: ReportData, packs: ScenarioPack[], day: number)
     <div class="rp-head"><h2>Class report</h2><select id="rp-day">${opts}</select>
       <span class="muted">Updated ${esc(when(data.generated))}</span><div class="spacer"></div>
       <button class="btn small" id="rp-refresh">↻ Refresh</button><button class="btn small" id="rp-csv">Download CSV (all days)</button><button class="btn small ghost" id="rp-close">Close</button></div>
-    <div class="rp-chips">${chip(s.signedIn, `of ${s.total} signed in to the lab`, 'c1')}${chip(s.demos, 'following the demos', 'c2')}${chip(s.activities, 'started the activities', 'c3')}${chip(s.finished, `finished all Day ${day} activities`, 'c4')}</div>
+    <div class="rp-chips">${chip(s.signedIn, `of ${s.total} signed in to the lab`, 'c1')}${chip(s.demos, 'following the demos', 'c2')}${chip(s.activities, 'started the activities', 'c3')}${chip(s.finished, `finished all Day ${dayNo(day)} activities`, 'c4')}</div>
     <div class="rp-scroll"><table class="rp-table"><thead><tr><th>Seat</th><th>Trainee</th><th>First sign-in</th><th>Last active</th>
-      <th>Videos watched</th><th>Practice started</th><th>Activities started</th><th>Day ${day} status</th></tr></thead><tbody>${body || '<tr><td colspan="8" class="muted">No trainees yet. They appear here after their first sign-in (or when you add them to the Roster tab).</td></tr>'}</tbody></table></div>
+      <th>Videos watched</th><th>Practice started</th><th>Activities started</th><th>Day ${dayNo(day)} status</th></tr></thead><tbody>${body || '<tr><td colspan="8" class="muted">No trainees yet. They appear here after their first sign-in (or when you add them to the Roster tab).</td></tr>'}</tbody></table></div>
     <p class="muted fine">Hover a number to see which videos or missions. "Following the demos" = watched a demo video or worked on a practice mission. An activity is done when every step is done and "Check my answers" was used. Trainer accounts are not listed.</p>
   </div>`;
 }

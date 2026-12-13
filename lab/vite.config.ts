@@ -9,6 +9,9 @@ const versionJson = (): Plugin => ({
   apply: 'build',
   generateBundle() {
     const notes = JSON.parse(readFileSync(resolve(import.meta.dirname, 'src/whatsnew.json'), 'utf-8'));
+    // the exam page reads its server address here: { "b1": ".../exec" } (src/sync.config.json > posttest)
+    const { batches } = JSON.parse(readFileSync(resolve(import.meta.dirname, 'src/sync.config.json'), 'utf-8')) as { batches: { id: string; posttest?: string }[] };
+    this.emitFile({ type: 'asset', fileName: 'posttest/config.json', source: JSON.stringify(Object.fromEntries(batches.map((b) => [b.id, b.posttest ?? '']))) });
     this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ version: BUILD, notes: notes.slice(0, 3) }, null, 1) });
   },
 });

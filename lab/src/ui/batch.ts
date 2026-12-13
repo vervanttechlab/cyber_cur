@@ -1,6 +1,8 @@
 // Training batches. Each batch has its own Google Sheet (its own copy of sync/Code.gs, its own /exec URL), so batches
 // never share a Roster, progress, submissions or chat. sync.config.json lists them:
 //   { "batches": [ { "id": "b1", "name": "Batch 1", "url": ".../exec" }, { "id": "b2", "name": "Batch 2", "url": ".../exec" } ] }
+//   assessment: true = the Post-Test and Institutional Assessment are active for the batch until its trainer says otherwise
+//   (Activate / Deactivate on the Trainer board, saved in that batch's Sheet). posttest = the /exec URL of its post-test server.
 // (the older { "url": "..." } form still works: it is Batch 1).
 // Which batch this page uses: ?batch=<id> in the link (remembered on this computer), else the remembered one, else Batch 1.
 // Batch 1 keeps the storage keys the lab had before batches existed, so its trainees' saved work is untouched;
@@ -8,7 +10,7 @@
 // (its own keys): it never falls back to another batch's Sheet.
 import cfg from '../sync.config.json';
 
-export type Batch = { id: string; name: string; url: string };
+export type Batch = { id: string; name: string; url: string; assessment?: boolean; posttest?: string };
 type Cfg = { url?: string; batches?: Partial<Batch>[] };
 
 /** The batch that keeps the lab's original storage keys. */
@@ -19,7 +21,7 @@ const clean = (id: unknown) => String(id ?? '').trim().toLowerCase().replace(/[^
 export function batchList(cfg: Cfg): Batch[] {
   const raw = Array.isArray(cfg.batches) && cfg.batches.length ? cfg.batches : [{ id: LEGACY_ID, name: 'Batch 1', url: cfg.url ?? '' }];
   const seen = new Set<string>();
-  return raw.map((b) => ({ id: clean(b.id), name: String(b.name ?? '').trim() || clean(b.id), url: String(b.url ?? '').trim() }))
+  return raw.map((b) => ({ id: clean(b.id), name: String(b.name ?? '').trim() || clean(b.id), url: String(b.url ?? '').trim(), ...(b.assessment === undefined ? {} : { assessment: b.assessment === true }), ...(b.posttest ? { posttest: String(b.posttest).trim() } : {}) }))
     .filter((b) => b.id && !seen.has(b.id) && seen.add(b.id));
 }
 

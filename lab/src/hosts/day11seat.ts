@@ -1,5 +1,6 @@
-// Day 10, Institutional Assessment: every seat gets its own evidence for the six tasks, in ~/day10 and day10\ (both seat hosts).
-// The answers are worked out together with the evidence (facts.day10), so there is no answer key in the source.
+// Day 11-15, Institutional Assessment (one block, day 11 inside the code): every seat gets its own evidence for the seven tasks,
+// in ~/assessment and assessment\ (both seat hosts). Tasks 1-6: day11Seat; Task 7 (alert reporting): reportSeat.
+// The answers are worked out together with the evidence (facts.day11), so there is no answer key in the source.
 // Own random stream: earlier days never change. Company, people and data are fictional; addresses are documentation ranges.
 import type { Host } from '../shell/types';
 import { sha256 } from '../shell/sha256';
@@ -19,7 +20,17 @@ export const W = {
   auth: { E1: 'Chief Information Security Officer (CISO)', E2: 'Information Security Manager', E3: 'Security solution vendor', E4: 'IT Department Manager' } as Record<string, string>,
 };
 
-export interface Day10Facts {
+export const THREATS = ['T-1', 'T-2', 'T-3', 'T-4'];
+export const W11 = {
+  noone: 'No one',
+  entry: { mail: 'Harmful email attachment', web: 'Weakness in a web application', fake: 'Fake software update' } as Record<string, string>,
+  inst: { task: 'Scheduled task', run: 'Registry Run key', svc: 'New Windows service' } as Record<string, string>,
+  move: { rdp: 'Remote Desktop (RDP)', smb: 'Shared folder (SMB)', winrm: 'Remote PowerShell (WinRM)' } as Record<string, string>,
+};
+
+export interface Day11Facts {
+  /** Task 7: the threat activity report */
+  t7: { notify: Record<string, string>; first: string; last: string; affected: string[]; count: number; move: string; ingress: string; egress: string; mb: number; entry: string; inst: string };
   t1: { red: string; redHost: string; late: string; lateMin: number; waiting: number; reports: Record<string, string> };
   t2: { alerts: Record<string, { det: string; threat: string; pri: string; ticket: string }>; id: string; host: string; evidence: RegExp[]; show: string };
   t3: Record<string, { inst: string; op: string; clean: string; report: string; why: string }>;
@@ -33,7 +44,7 @@ const D = '2026-11-05';
 const hm = (min: number) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
 const csv = (head: string, rows: (string | number)[][]) => [head, ...rows.map((r) => r.join(','))].join('\n') + '\n';
 
-export function day10Seat(win: Host, linux: Host, seat: number): Day10Facts {
+export function day11Seat(win: Host, linux: Host, seat: number): Day11Facts {
   const r = rng(seat * 9173 + 101);
   const int = (lo: number, hi: number) => lo + Math.floor(r() * (hi - lo + 1));
   const pick = <T,>(xs: T[]) => xs[Math.floor(r() * xs.length)];
@@ -99,7 +110,7 @@ export function day10Seat(win: Host, linux: Host, seat: number): Day10Facts {
 
   // ---------------------------------------------------------------- task 3: one good, one not installed, one not operational, one bad policy
   const kinds = mix(['good', 'missing', 'health', 'policy']);
-  const t3: Day10Facts['t3'] = {}, cov: string[][] = [], hea: string[][] = [], pol: string[][] = [];
+  const t3: Day11Facts['t3'] = {}, cov: string[][] = [], hea: string[][] = [], pol: string[][] = [];
   PCS.forEach((h, i) => {
     const kind = kinds[i];
     cov.push([h, kind === 'missing' ? 'Not installed' : 'Installed']);
@@ -175,8 +186,59 @@ export function day10Seat(win: Host, linux: Host, seat: number): Day10Facts {
   const t6 = { rows, top: { host: top.host, rule: top.rule, minutes, called: hm(called), follow: hm(called + minutes), what: top.what, show: top.show } };
 
   for (const [f, c] of Object.entries(files)) {
-    linux.files = { ...linux.files, [`/home/${linux.user}/day10/${f}`]: c };
-    win.files = { ...win.files, [`C:\\Users\\${win.user}\\day10\\${f.replace(/\//g, '\\')}`]: c };
+    linux.files = { ...linux.files, [`/home/${linux.user}/assessment/${f}`]: c };
+    win.files = { ...win.files, [`C:\\Users\\${win.user}\\assessment\\${f.replace(/\//g, '\\')}`]: c };
   }
-  return { t1, t2, t3, t4, t5, t6 };
+  return { t1, t2, t3, t4, t5, t6, t7: reportSeat(win, linux, seat) };
+}
+
+/** Task 7: one intrusion on the same shift. Its own random stream. */
+function reportSeat(win: Host, linux: Host, seat: number): Day11Facts['t7'] {
+  const r = rng(seat * 7451 + 1115);
+  const int = (lo: number, hi: number) => lo + Math.floor(r() * (hi - lo + 1));
+  const pick = <T,>(xs: T[]) => xs[Math.floor(r() * xs.length)];
+  const mix = <T,>(xs: T[]) => { const a = [...xs]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const files: Record<string, string> = {};
+
+  // ---------------------------------------------------------------- task 7: one intrusion, from the way in to the data going out
+  const ek = pick(['mail', 'web', 'fake']), ik = pick(['task', 'run', 'svc']), mk = pick(['rdp', 'smb', 'winrm']);
+  const pcs = mix(PCS), first = ek === 'web' ? 'WEB-01' : pcs[0], target = pick(['FS-01', 'CORE-01']);
+  const path = r() < 0.5 ? [first, target] : [first, pcs[1], target];      // 2 or 3 affected computers
+  const spare = pcs[2], itPc = pcs[3];
+  const [inIp, outIp, noise] = mix(['203.0.113.45', '203.0.113.88', '198.51.100.77', '198.51.100.31']);
+  const prog = pick(['sync_tool.exe', 'helper_svc.exe', 'doc_viewer.exe']);
+  let t = 360 + int(0, 25);
+  const next = (lo = 3, hi = 9) => hm((t += int(lo, hi)));
+  const line: string[][] = [[next(), itPc, 'Logon', `Remote Desktop logon from IT-ADMIN-01 succeeded; approved change CHG-${int(3100, 3199)}`]];
+  const inAt = next();
+  const how: Record<string, string> = {
+    mail: 'The user opened loan_form.docm from an email; its macro started PowerShell', web: 'The upload page of an old web application accepted page.php; the web server then started a command shell',
+    fake: 'The user ran browser_update.exe from a pop-up page; the file is not from the vendor' };
+  line.push([next(1, 3), first, 'Process', how[ek]], [next(1, 3), first, 'Process', `${prog} started`]);
+  const keep: Record<string, string> = { task: `Scheduled task "Daily Sync" created; it starts ${prog} every day`, run: `Registry Run key "Sync" added; it starts ${prog} at logon`, svc: `New service "Sync Service" created; it starts ${prog} at boot` };
+  line.push([next(1, 4), first, 'Change', keep[ik]]);
+  const via: Record<string, string> = { rdp: 'Remote Desktop logon', smb: `${prog} copied to the shared folder`, winrm: 'Remote PowerShell session' };
+  const deniedAt = int(1, path.length - 1);
+  path.slice(1).forEach((h, i) => {
+    if (i + 1 === deniedAt) line.push([next(), spare, 'Logon', `${via[mk]} from ${path[i]} DENIED`]);
+    line.push([next(), h, 'Logon', `${via[mk]} from ${path[i]} succeeded; ${prog} started`]);
+  });
+  files['timeline.csv'] = csv('time,computer,type,details', line);
+  const a = int(40, 290), b = int(40, 290), last = path[path.length - 1];
+  const flow: (string | number)[][] = [['05:30', 'FS-01', '192.0.2.10', int(1200, 2600), 'Allowed'], [inAt, inIp, first, 1, 'Allowed'], [next(), last, outIp, a, 'Allowed'], [next(), noise, first === 'WEB-01' ? 'CORE-01' : 'WEB-01', 0, 'Blocked'], [next(), last, outIp, b, 'Allowed'], [next(), last, outIp, int(300, 500), 'Blocked']];
+  files['traffic_log.csv'] = csv('time,from,to,mb,action', flow.sort((x, y) => String(x[0]).localeCompare(String(y[0]))));
+  const th = mix([
+    { h: first, txt: `${prog} running and connected to the internet`, sev: 'High', st: 'Confirmed', yes: true },
+    { h: last, txt: 'Large data transfer to an unknown address', sev: 'Critical', st: 'Confirmed', yes: true },
+    { h: spare, txt: 'Approved scanner reported as an attack tool', sev: pick(['High', 'Critical']), st: 'False positive', yes: false },
+    { h: itPc, txt: 'Adware toolbar found in a browser', sev: pick(['Low', 'Medium']), st: 'Confirmed', yes: false },
+  ]);
+  files['threats.csv'] = csv('threat_id,computer,threat,severity,status', th.map((x, i) => [THREATS[i], x.h, x.txt, x.sev, x.st]));
+  const t7 = { notify: Object.fromEntries(th.map((x, i) => [THREATS[i], x.yes ? OWNER[x.h] : W11.noone])), first, last, affected: path, count: path.length, move: W11.move[mk], ingress: inIp, egress: outIp, mb: a + b, entry: W11.entry[ek], inst: W11.inst[ik] };
+
+  for (const [f, c] of Object.entries(files)) {
+    linux.files = { ...linux.files, [`/home/${linux.user}/assessment/${f}`]: c };
+    win.files = { ...win.files, [`C:\\Users\\${win.user}\\assessment\\${f}`]: c };
+  }
+  return t7;
 }

@@ -38,15 +38,16 @@ python -X utf8 -I docgen.py live8          # DayNN_Live_Demo_Script.docx
 
 ## Layout and conventions
 
-- `Day_NN_<Topic>/`: one folder per training day. Days 01–10 are built. Folders for Days 11–15 don't exist yet. Days 5–9 map onto CS-ICT251101 Elements 1–5:
+- `Day_NN_<Topic>/`: one folder per training day. Days 01–09 and the Day 11–15 block are built. Days 5–9 map onto CS-ICT251101 Elements 1–5:
   - Day 5 = Element 1, PC 1.1–1.3
   - Day 6 = PC 1.4–1.5
   - Day 7 = Element 2
   - Day 8 = Element 3
   - Day 9 = Element 4
-  - Day 10 = Institutional Assessment of Elements 1–4 (six guided tasks, no videos, no presentation)
-  - Days 11–15 = Institutional Assessment, continued (one label for trainees on Days 10–15: never "Capstone"): Day 11 Element 5 (alert reporting), Days 12–14 CS-ICT251102, Day 15 final report and post-test.
-- **Assessment missions** (`assess: true`, `lab/src/missions/day10.ts`): trainees see "N of M answers filled in", never marks or scores, and cannot share answers; trainers see the marks (`hidden()` in `main.ts`). All evidence is per seat (`src/hosts/day10seat.ts`). The assessor guide and its generator are in `lab/trainer/` (git-ignored).
+  - Day 10 = Post-Test (50 items, Batch 1): its own page `lab/public/posttest/` and its own Apps Script server; not a lab activity.
+  - Day 11–15 = ONE Institutional Assessment block (never separate days, never "Capstone"): `day: 11` in code, shown as "11–15" by `src/missions/day-no.ts`. Seven guided tasks, CS-ICT251101 Elements 1–5, files in `~/assessment`. CS-ICT251102 is not covered yet.
+  - Both are active or locked **per batch**: `assessment` in `src/sync.config.json` is the default, the Trainer board's Activate button (`assessSet`, Settings > Assessment Active) wins. `posttest` there is the batch's post-test `/exec` URL. Open Days does not apply to them.
+- **Assessment missions** (`assess: true`, `lab/src/missions/day11.ts`): trainees see "N of M answers filled in", never marks or scores, and cannot share answers; trainers see the marks (`hidden()` in `main.ts`). All evidence is per seat (`src/hosts/day11seat.ts`). The assessor guide and its generator are in `lab/trainer/` (git-ignored).
 - **The official TESDA CS PDF is in `_reference/`.** Element, Performance Criteria, Range of Variables and Required Knowledge numbering must come from it and stay consistent across a day's prompt, handout and activities.
 - A built day folder holds:
   - `DayNN_Presentation_Prompt.txt`, with a fixed template: SESSION DETAILS, LEARNING OBJECTIVES, HARD RULES (exactly 15 slides, ≤5 bullets, ≤12 words per bullet, 80–150-word notes, Philippine examples, `[verify latest figure]` instead of invented statistics, no malicious code), VISUAL DESIGN (navy `#1F3864`, blue `#2E75B6`, amber `#BF8F00`, green `#548235`, footer `Cyber Threat Monitoring Level I | Day N`), the outline, and OUTPUT FORMAT. New days copy the previous day's file and replace SESSION DETAILS, objectives and outline.

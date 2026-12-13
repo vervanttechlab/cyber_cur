@@ -1,5 +1,6 @@
 // Trainer board (after the DAL3 Virtual Lab board): trainees x activities of one day, then one submission in detail
 // with the answers re-checked against the trainee's own seat, the evidence and commands, a verdict and feedback.
+import { dayNo } from '../missions/day-no';
 import type { Mission, ScenarioPack, Worksheet } from '../missions/types';
 import type { ReportTrainee } from '../ui/report';
 import type { BoardSub, Payload, SubResult } from '../ui/submit';
@@ -36,7 +37,7 @@ export interface Detail {
   email: string; name: string; seat: number; day: number; act: string; title: string; payload: Payload | null; redo: { note: string; at: number } | null; copies?: CopyRec[];
 }
 
-const actNo = (m: Mission) => (m.title.match(/^Activity (\d+\.\d+)/) ?? [])[1] ?? m.id;
+const actNo = (m: Mission) => (m.title.match(/^(?:Activity|Task) (\d+(?:\.\d+)?)/) ?? [])[1] ?? m.id;
 export const subKey = (email: string, act: string) => `${email}|${act}`;
 
 /** Submitted and not graded yet (latest attempts), oldest first: the "Grade next" queue. */
@@ -70,11 +71,21 @@ function dayBtn(d: BoardData, t: ReportTrainee, acts: Mission[], day: number): s
   if (!acts.length) return '';
   const left = notC(d, t.email, acts).length;
   return left
-    ? `<button class="btn small bd-day" data-email="${esc(t.email)}" title="${esc(`Mark all ${acts.length} Day ${day} activities Competent for ${t.name || t.email} (${left} not C yet)`)}">✓ Day ${day} C</button>`
-    : `<span class="tag good daydone" title="Every Day ${day} activity is Competent">Day ${day} ✓</span>`;
+    ? `<button class="btn small bd-day" data-email="${esc(t.email)}" title="${esc(`Mark all ${acts.length} Day ${dayNo(day)} activities Competent for ${t.name || t.email} (${left} not C yet)`)}">✓ Day ${dayNo(day)} C</button>`
+    : `<span class="tag good daydone" title="Every Day ${dayNo(day)} activity is Competent">Day ${dayNo(day)} ✓</span>`;
 }
 
-export function boardHtml(d: BoardData, packs: ScenarioPack[], day: number): string {
+export interface AssessCard { batch: string; on: boolean; exam: boolean; text: string }
+function assessCard(a: AssessCard): string {
+  return `<section class="ascard" aria-label="Post-Test and Institutional Assessment"><div class="ashead"><div><b>Post-Test and Institutional Assessment · ${esc(a.batch)}</b> <span class="tag ${a.on ? 'good' : ''}" id="as-state">${a.on ? 'ACTIVE' : 'LOCKED'}</span>
+      <div class="small muted">${a.on ? 'Trainees of this batch can open them now.' : 'Trainees of this batch see a lock. Activate to open them and get the post to share.'}</div></div><span class="grow"></span>
+      <button class="btn${a.on ? ' quiet' : ' primary'}" id="as-toggle">${a.on ? 'Lock for this batch' : 'Activate'}</button>
+      <button class="btn primary" id="as-copy" ${a.on ? '' : 'disabled'}>📋 Copy post and links</button><button class="btn" id="as-share" ${a.on ? '' : 'disabled'}>Share…</button></div>
+    ${a.exam ? '' : '<p class="note">The Post-Test has no server for this batch yet, so its link is not in the post. It is added when the server is connected.</p>'}
+    <details><summary>Read or edit the post</summary><textarea id="as-text" rows="14" aria-label="Post for the group chat">${esc(a.text)}</textarea></details></section>`;
+}
+
+export function boardHtml(d: BoardData, packs: ScenarioPack[], day: number, assess?: AssessCard): string {
   const p = packs.find((x) => x.day === day)!;
   const acts = p.missions.filter((m) => m.kind === 'activity');
   const q = waiting(d);
@@ -84,21 +95,22 @@ export function boardHtml(d: BoardData, packs: ScenarioPack[], day: number): str
     const p = d.presence?.[t.email], last = lastActive(d, t);
     const state = isOnline(p) ? `<span class="dot on"></span>Online · ${esc(p!.mission || 'in the lab')}` : !t.signedIn ? 'never signed in' : last ? `Active ${esc(ago(last, d.generated))}` : '';
     return `<tr><td class="tcell"><a class="tname" href="${traineeHref(t.email)}" title="Open ${esc(t.name || t.email)}: live work and activity log"><b>${esc(t.name || t.email)}</b></a>
-      <div class="small muted">Seat ${String(t.seat || 0).padStart(2, '0')}${t.team ? ` · ${esc(t.team)}` : ''}</div><div class="small tstate">${state}</div><div class="tbtns">${dayBtn(d, t, acts, day)}${t.email ? `<button class="btn small bd-turnin" data-email="${esc(t.email)}" title="${esc(`${t.name || t.email} sent Day ${day} work outside the lab (e.g. Messenger): record it as ${MANUAL_LABEL}`)}">✉ Manual…</button>` : ''}</div></td>${acts.map((m) => cell(d, t, m)).join('')}</tr>`;
+      <div class="small muted">Seat ${String(t.seat || 0).padStart(2, '0')}${t.team ? ` · ${esc(t.team)}` : ''}</div><div class="small tstate">${state}</div><div class="tbtns">${dayBtn(d, t, acts, day)}${t.email ? `<button class="btn small bd-turnin" data-email="${esc(t.email)}" title="${esc(`${t.name || t.email} sent Day ${dayNo(day)} work outside the lab (e.g. Messenger): record it as ${MANUAL_LABEL}`)}">✉ Manual…</button>` : ''}</div></td>${acts.map((m) => cell(d, t, m)).join('')}</tr>`;
   }).join('');
   const online = d.trainees.filter((t) => isOnline(d.presence?.[t.email])).length;
   return `<div class="pagehead"><div class="kicker">Trainer board · updated ${esc(when(d.generated))}</div><h2>Submissions</h2>
       <div class="meta">Click a score to open the work: answers re-checked on the trainee's seat, evidence, commands. Give a verdict and feedback, or return it for redo.
         "✓ Day N C" marks all of a trainee's activities for the day Competent at once.
         Click a name, or a cell with steps, to watch a trainee's live work and activity log. The board updates every minute.</div></div>
-    <div class="boardbar"><label class="small muted">Day <select id="bd-day">${packs.filter((x) => x.day > 0).map((x) => `<option value="${x.day}" ${x.day === day ? 'selected' : ''}>Day ${x.day} · ${esc(dayTitle(x))}${d.openDays.includes(x.day) ? ' (open today)' : ''}</option>`).join('')}</select></label>
+    ${assess ? assessCard(assess) : ''}
+    <div class="boardbar"><label class="small muted">Day <select id="bd-day">${packs.filter((x) => x.day > 0).map((x) => `<option value="${x.day}" ${x.day === day ? 'selected' : ''}>Day ${dayNo(x.day)} · ${esc(dayTitle(x))}${d.openDays.includes(x.day) ? ' (open today)' : ''}</option>`).join('')}</select></label>
       <span class="grow"></span>
       <button class="btn primary" id="bd-next" ${q.length ? '' : 'disabled'}>Grade next (${q.length} waiting${qDay !== q.length ? `, ${qDay} on this day` : ''})</button>
       <button class="btn" id="bd-top" title="Ranking of the trainees: progress and activity log in one page">🏆 Top 15</button><a class="btn" href="#/teams" title="Rearrange the teams">👥 Teams</a><button class="btn" id="bd-refresh">Refresh</button><button class="btn" id="bd-csv">Download grades (CSV)</button><button class="btn" id="bd-log">Activity log (CSV)…</button><button class="btn quiet" id="bd-report">Class report</button></div>
     <div class="bstats"><span><b>${online}</b> online now</span><span><b>${new Set(subsDay.map((s) => s.email)).size}</b> of ${d.trainees.length} trainees submitted</span><span><b>${subsDay.length}</b> submissions</span>
       <span><b>${subsDay.filter((s) => s.verdict === 'C').length}</b> competent</span><span><b>${subsDay.filter((s) => !s.verdict).length}</b> to grade</span>
       <span><b>${d.redo.filter((r) => r.act.startsWith(`d${day}-`)).length}</b> returned for redo</span></div>
-    <div class="bscroll"><table class="btable"><thead><tr><th>Trainee</th>${acts.map((m) => `<th title="${esc(m.title)}">${actNo(m)}<div class="small">${esc(m.title.replace(/^Activity \d+\.\d+ · /, ''))}</div></th>`).join('')}</tr></thead>
+    <div class="bscroll"><table class="btable"><thead><tr><th>Trainee</th>${acts.map((m) => `<th title="${esc(m.title)}">${actNo(m)}<div class="small">${esc(m.title.replace(/^(?:Activity|Task) [\d.]+ · /, ''))}</div></th>`).join('')}</tr></thead>
       <tbody>${rows || `<tr><td colspan="${acts.length + 1}" class="muted">No trainees yet: add them to the Roster tab of the Google Sheet.</td></tr>`}</tbody></table></div>
     <p class="small muted"><span class="dot on"></span> working on it now · "3/5 steps · 4 ans" = not submitted yet: steps done and answers typed so far · Score = answers the lab checks automatically. <span class="tag info">NEW</span> waiting for your verdict · <span class="tag good">C</span> Competent · <span class="tag bad">NYC</span> Not Yet Competent · <span class="tag warn">REDO</span> returned to the trainee · ×2 = attempts (the latest counts) · LATE = submitted while the day's Activities were closed · <span class="tag copy">⧉ COPIED</span> copied a teammate's shared answers (hover for from whom) · <span class="tag manual">✉ Manual · Verified</span> ${MANUAL_LABEL}: sent outside the lab (e.g. Messenger) and checked by you.</p>`;
 }

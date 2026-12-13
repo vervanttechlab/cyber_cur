@@ -72,7 +72,7 @@ test('Activities open only on the days the trainer opens; Practice is always ope
   // the trainer types 2 in Open Days: the lab picks it up on its next status check (focus triggers one)
   await request.post(`${SYNC}/__setting`, { data: { name: 'Open Days', value: '2' } });
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-  await expect(page.locator('#sidenav .sn-live')).toHaveCount(1); // Day 2 is marked as open today
+  await expect(page.locator('#sidenav a[href="#/day/2"] .sn-live')).toHaveCount(1); // Day 2 is marked as open today
   await openDay(page, 2);
   await expect(act).not.toHaveClass(/closed/);
   await expect(page.locator('.gate-note')).toHaveCount(0);
