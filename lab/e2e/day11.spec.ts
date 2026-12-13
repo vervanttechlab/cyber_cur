@@ -61,6 +61,44 @@ test('the trainer locks, activates and shares; the trainee is guided and sees no
   await page.waitForTimeout(5400);
   await page.screenshot({ path: 'e2e/shots/43-assessment-home.png' });
 
+  // the Post-Test follows its own Sheet: opens soon, open, in progress, submitted
+  const examId = 'E2E_POSTTEST_SHEET_0001', ana = 'ana.day11@example.com';
+  const sheet = async (status: string, done: unknown[][], log: unknown[][]) => {
+    await request.post(`${SYNC}/__exam`, { data: { id: examId, tabs: { Settings: [['Setting', 'Value'], ['Exam Status', status]], 'Results by Area': [['Timestamp', 'Email'], ...done], 'Attempt Log': [['Time', 'Email', 'Name', 'Event'], ...log] } } });
+    await poll(page);
+  };
+  await request.post(`${SYNC}/__setting`, { data: { name: 'Post-Test Sheet URL', value: `https://docs.google.com/spreadsheets/d/${examId}/edit` } });
+  await sheet('CLOSED', [], []);
+  await expect(exam).toContainText('OPENS SOON');
+  await sheet('OPEN', [], []);
+  await expect(exam).toContainText('OPEN TODAY');
+  await page.evaluate(() => { location.hash = '#/post-test'; });
+  await expect(page.locator('#btn-exam')).toHaveText('Open the Post-Test');
+  const started = [[new Date().toISOString(), ana, 'Ana Cruz', 'Started']];
+  await sheet('CLOSED', [], started); // closed after everyone has started: she can still continue
+  await expect(page.locator('#btn-exam')).toHaveText('Continue the Post-Test');
+  await sheet('CLOSED', [[new Date().toISOString(), ana]], started);
+  await expect(page.locator('#exam-state')).toContainText('Your answers were received on');
+  await expect(page.locator('#btn-exam')).toHaveCount(0);
+  await page.screenshot({ path: 'e2e/shots/46-posttest-submitted.png' });
+  await page.evaluate(() => { location.hash = '#/'; });
+  await expect(exam).toContainText('SUBMITTED');
+  await poll(t);
+  await expect(t.locator('#as-exam')).toContainText('CLOSED · 1 submitted · 0 in progress');
+  // the Class report: the score, then Allow retake
+  await request.post(`${SYNC}/__exam`, { data: { id: examId, tabs: { Settings: [['Setting', 'Value'], ['Exam Status', 'OPEN']], 'Attempt Log': [['Time', 'Email', 'Name', 'Event'], ...started],
+    'Results by Area': [['Timestamp', 'Email', 'Full Name', 'Integrity Flag', 'Total Score', 'Total %', 'Result'], [new Date().toISOString(), ana, 'Ana Cruz', 'REVIEW: 2 screenshot attempts', 31, 62, 'NOT YET PASSED (for review and retake)']] } } });
+  await t.locator('#as-results').click();
+  const row = t.locator('#report-dlg tr', { hasText: ana });
+  await expect(row).toContainText('31/50'); await expect(row).toContainText('Not yet passed');
+  await t.screenshot({ path: 'e2e/shots/47-posttest-trainer.png' });
+  await row.locator('.rp-retake').click(); await row.locator('.rp-retake').click();
+  await expect(row).toContainText('Retake allowed'); await expect(row).toContainText('before: 31/50');
+  await t.locator('#rp-close').click();
+  await poll(page);
+  await expect(exam).toContainText('OPEN TODAY');
+  await request.post(`${SYNC}/__setting`, { data: { name: 'Post-Test Sheet URL', value: '' } });
+
   // the link from the post: seven tasks
   await page.evaluate(() => { location.hash = '#/day/11'; });
   await expect(page.locator('#view .actsrow[data-m]')).toHaveCount(7);

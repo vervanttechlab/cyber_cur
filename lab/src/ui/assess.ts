@@ -28,3 +28,13 @@ export function postText(b: Batch): string {
     'Sign in with the same email you use in the lab. If something does not work, send your trainer a message. Good luck!',
   ].join('\n');
 }
+
+/** Day 10 as the lab server reports it from the Post-Test Sheet. null = the Sheet is not linked, so the lab cannot tell. */
+export interface ExamInfo { state: 'CLOSED' | 'OPEN' | 'PROGRESS' | 'SUBMITTED' | 'ERROR'; at?: number; submitted?: number; progress?: number; error?: string }
+export type ExamState = 'LOCKED' | 'SOON' | 'OPEN' | 'PROGRESS' | 'SUBMITTED';
+/** What the trainee sees. An exam that was started or submitted stays so, even when the batch is locked or the exam is closed. */
+export function examState(active: boolean, url: string, x: ExamInfo | null): ExamState {
+  if (x?.state === 'SUBMITTED' || (x?.state === 'PROGRESS' && url)) return x.state;
+  if (!active) return 'LOCKED';
+  return !url || x?.state === 'CLOSED' ? 'SOON' : 'OPEN';
+}

@@ -83,10 +83,10 @@ describe('CTM Virtual Lab sync (Code.gs)', () => {
     g.setSetting('Require Roster', 'YES');
     set.rows = set.rows.filter((r: unknown[]) => r[0] !== 'Open Days'); // a Sheet made before Open Days existed
     g.ctx.setup();
-    expect(set.rows.map((r: unknown[]) => r[0])).toEqual(['Setting', 'Lab Status', 'Require Roster', 'Trainer Emails', 'Assessment Active', 'Answer Sharing', 'Open Days']);
+    expect(set.rows.map((r: unknown[]) => r[0])).toEqual(['Setting', 'Lab Status', 'Require Roster', 'Trainer Emails', 'Assessment Active', 'Answer Sharing', 'Post-Test Sheet URL', 'Open Days']);
     expect(set.rows.find((r: unknown[]) => r[0] === 'Require Roster')[1]).toBe('YES');
     g.ctx.setup(); // running it again adds nothing
-    expect(set.rows).toHaveLength(7);
+    expect(set.rows).toHaveLength(8);
   });
 
   // A state whose text at a 45,000-character cell boundary starts with - (e.g. "-rw-r--r--" or a "----" table rule)

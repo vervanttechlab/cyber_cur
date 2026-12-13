@@ -36,7 +36,7 @@ import { homeHtml, examHtml, dayHtml, lessonHtml, filesHtml, progressHtml, dayTi
 import { buildPayload, autoScore, verdictLabel, when, MANUAL_LABEL, type MySubs } from './ui/submit';
 import { boardHtml, detailHtml, gradesCsv, waiting, traineeHref, type BoardData, type Detail } from './views/board';
 import { monitorHtml, pickMission, type TraineeDetail, type MonitorView } from './views/monitor';
-import { ASSESS_DAY, isActive, postText, postTestLink } from './ui/assess';
+import { ASSESS_DAY, examState, isActive, postText, postTestLink, type ExamInfo } from './ui/assess';
 import { BATCH, BATCHES, switchBatch, key as batchKey } from './ui/batch';
 import { activityLogCsv, accomplishmentsCsv, FILTERS, type ClassLog, type LogTrainee } from './ui/activity';
 import { topHtml } from './ui/top';
@@ -77,6 +77,10 @@ let gateDays: number[] | null = null;
 let assessSheet: boolean | null = null;
 const assessOn = () => isActive(BATCH, assessSheet);
 const readAssess = (v: unknown) => { assessSheet = typeof v === 'boolean' ? v : null; };
+/** Day 10 as reported from the Post-Test Sheet (null = not linked). */
+let examInfo: ExamInfo | null = null;
+const readExam = (v: unknown) => { examInfo = v && typeof v === 'object' ? v as ExamInfo : null; };
+const examNow = () => examState(!!st.token && assessOn(), postTestLink(BATCH), st.token ? examInfo : null);
 /** Activities need a signed-in trainee on an open day. Practice and the Workspace are always open. No sync URL = no gate. */
 function activityOpen(day: number): boolean {
   if (!syncEnabled()) return true;
@@ -90,14 +94,18 @@ function gateReason(day: number): string {
   return `Day ${dayNo(day)} Activities are closed. Your trainer opens them on the training day. Practice and the Workspace stay open.`;
 }
 /** Apply the open days from a server reply; redraw if they changed. */
-function setGate(days: unknown, trainer?: boolean, assess?: unknown) {
+function setGate(days: unknown, trainer?: boolean, assess?: unknown, exam?: unknown) {
   if (!Array.isArray(days)) return;
+  const ex = JSON.stringify(examInfo);
+  readExam(exam);
+  const examMoved = ex !== JSON.stringify(examInfo);
   const next = days.map(Number), was = assessOn();
   readAssess(assess);
   const changed = was !== assessOn() || JSON.stringify(next) !== JSON.stringify(gateDays) || (trainer !== undefined && trainer !== st.trainer);
   const opened = next.filter((d) => !(gateDays ?? []).includes(d));
   gateDays = next;
   if (trainer !== undefined) st.trainer = trainer;
+  if (examMoved && !changed && hosts && (route.name === 'home' || route.name === 'exam' || route.name === 'board')) renderAll();
   if (!changed || !hosts) return;
   assessFiles();
   if (!leaveLockedActivity()) onRoute(); // re-read the route: a trainer account lands on the Trainer board
@@ -236,8 +244,8 @@ function codeStep(info: { name: string; email: string }, masked: string, prev?: 
     e.preventDefault();
     $('verify').setAttribute('disabled', '');
     try {
-      const r = await api<{ token: string; email: string; name: string; seat: number; trainer: boolean; state: LabState | null; updated: number; openDays?: number[]; assess?: boolean | null }>('verify', { ...info, code: (f.elements.namedItem('code') as HTMLInputElement).value });
-      gateDays = Array.isArray(r.openDays) ? r.openDays.map(Number) : null; readAssess(r.assess);
+      const r = await api<{ token: string; email: string; name: string; seat: number; trainer: boolean; state: LabState | null; updated: number; openDays?: number[]; assess?: boolean | null; exam?: unknown }>('verify', { ...info, code: (f.elements.namedItem('code') as HTMLInputElement).value });
+      gateDays = Array.isArray(r.openDays) ? r.openDays.map(Number) : null; readAssess(r.assess); readExam(r.exam);
       const local = load();
       const useLocal = local && local.email === r.email && (local.updatedAt ?? 0) > (r.updated ?? 0);
       st = useLocal ? local! : r.state && r.state.version === 1 ? r.state : emptyState(r.name, r.seat, ALL[0].id);
@@ -355,7 +363,7 @@ window.addEventListener('hashchange', onRoute);
 
 function pageCtx(): PageCtx {
   return { packs: PACKS.filter((p) => p.day > 0), st, lessons: LESSONS, activityOpen, gateReason, activityDone,
-    exam: { open: !!st.token && assessOn(), url: postTestLink(BATCH), batch: BATCH.name },
+    exam: { state: examNow(), at: examInfo?.at, url: postTestLink(BATCH), batch: BATCH.name },
     openToday: (d) => (d === ASSESS_DAY ? assessOn() : !!gateDays?.includes(d)), score: (m) => (hidden(m) ? null : score(m)), sub: (m) => mySubs?.latest[m.id], redo: (m) => mySubs?.redo[m.id], trainer: isTrainer(), cls };
 }
 
@@ -798,6 +806,16 @@ async function openReport(day?: number) {
     $('rp-refresh').onclick = () => openReport(d);
     $('rp-csv').onclick = () => download(`CTM_Class_Report_${new Date().toISOString().slice(0, 10)}.csv`, reportCsv(data, PACKS), 'text/csv;charset=utf-8');
     $('rp-close').onclick = () => dlg.close();
+    dlg.querySelectorAll<HTMLButtonElement>('.rp-retake').forEach((b) => b.onclick = async () => {
+      if (!b.dataset.sure) {
+        b.dataset.sure = '1'; b.textContent = 'Sure? Click again';
+        setTimeout(() => { if (b.isConnected && !b.disabled) { delete b.dataset.sure; b.textContent = 'Allow retake'; } }, 4000);
+        return;
+      }
+      b.disabled = true; b.textContent = 'Saving…';
+      try { await api('examRetake', { token: st.token, email: b.dataset.email }); toast(`${esc(b.dataset.email!)} can take the Post-Test again while Exam Status is OPEN.`); await openReport(d); }
+      catch (e) { b.disabled = false; delete b.dataset.sure; b.textContent = 'Allow retake'; toast(esc((e as Error).message)); }
+    });
   };
   draw(day ?? defaultDay(data, PACKS));
 }
@@ -937,7 +955,7 @@ async function renderBoard(refresh = false) {
   }
   if (route.name !== 'board') return;
   if (!boardDay) boardDay = board.openDays.find((d) => packOf(d)) ?? board.subs.map((s) => s.day).sort((a, b) => b - a)[0] ?? DAYS[0].day;
-  v.innerHTML = boardHtml(board, PACKS, boardDay, { batch: BATCH.name, on: assessOn(), exam: !!postTestLink(BATCH), text: postText(BATCH) });
+  v.innerHTML = boardHtml(board, PACKS, boardDay, { batch: BATCH.name, on: assessOn(), exam: !!postTestLink(BATCH), info: examInfo, text: postText(BATCH) });
   wireAssess();
   const kick = v.querySelector('.pagehead .kicker'); if (kick && batchLabel()) kick.textContent = `${batchLabel()} · ${kick.textContent}`;
   ($('bd-day') as HTMLSelectElement).onchange = (e) => { boardDay = Number((e.target as HTMLSelectElement).value); history.replaceState(null, '', `#/board/${boardDay}`); document.body.dataset.route = location.hash; renderBoard(); };
@@ -976,6 +994,7 @@ function wireAssess() {
     toast('Copied. Paste it in your Messenger group chat.');
   };
   $('as-copy').onclick = copy;
+  $('as-results')?.addEventListener('click', () => openReport(10));
   const sh = $<HTMLButtonElement>('as-share');
   if (typeof navigator.share !== 'function') sh.hidden = true;
   sh.onclick = () => { navigator.share({ text: msg.value }).catch((e) => { if ((e as Error).name !== 'AbortError') void copy(); }); };
@@ -1504,7 +1523,7 @@ function pollGate() {
   if (!syncEnabled() || !st?.token) return;
   const m = mission();
   api<StatusReply>('status', { token: st.token, mission: !onWork() ? 'Browsing the lab' : m.kind === 'workspace' ? 'Workspace' : m.title })
-    .then((r) => { setGate(r.openDays, r.trainer, (r as StatusReply & { assess?: boolean | null }).assess); setSubs((r as StatusReply & { subs?: MySubs }).subs); social.update(r); }).catch(() => { /* keep the last known gate */ });
+    .then((r) => { setGate(r.openDays, r.trainer, (r as StatusReply & { assess?: boolean | null }).assess, (r as StatusReply & { exam?: unknown }).exam); setSubs((r as StatusReply & { subs?: MySubs }).subs); social.update(r); }).catch(() => { /* keep the last known gate */ });
 }
 const social = new Social(api, () => st?.token, () => st?.email ?? '', toast, pollGate, {
   actTitle: (id) => ALL.find((m) => m.id === id)?.title ?? id,
@@ -1534,9 +1553,9 @@ if (saved) {
   st = saved; boot();
   // Signed in before: pick up newer progress saved on another computer, or ask to sign in again
   if (syncEnabled() && saved.token) {
-    api<{ state: LabState | null; updated: number; trainer: boolean; openDays?: number[]; assess?: boolean | null }>('load', { token: saved.token }).then((r) => {
+    api<{ state: LabState | null; updated: number; trainer: boolean; openDays?: number[]; assess?: boolean | null; exam?: unknown }>('load', { token: saved.token }).then((r) => {
       st.trainer = r.trainer;
-      gateDays = Array.isArray(r.openDays) ? r.openDays.map(Number) : gateDays; readAssess(r.assess); assessFiles();
+      gateDays = Array.isArray(r.openDays) ? r.openDays.map(Number) : gateDays; readAssess(r.assess); readExam(r.exam); assessFiles();
       if (r.state && r.updated > (st.updatedAt ?? 0)) { st = { ...r.state, token: saved.token, email: saved.email, trainer: r.trainer }; save(st); boot(); toast('Loaded your newer progress from another computer.'); }
       else { setSyncChip({ kind: 'saved', text: 'Saved online' }); if (!leaveLockedActivity()) renderAll(); }
     }).catch((err) => {

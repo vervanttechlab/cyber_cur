@@ -7,6 +7,7 @@ import type { BoardSub, Payload, SubResult } from '../ui/submit';
 import { verdictLabel, when, MANUAL_LABEL } from '../ui/submit';
 import { esc, dayTitle } from './pages';
 import { stampOf } from '../ui/activity';
+import type { ExamInfo } from '../ui/assess';
 
 export interface Presence { mission: string; ago: number }   // ago: seconds since the trainee's lab last checked in
 /** A trainee copied a teammate's shared answers into their worksheet (Copies tab). */
@@ -75,13 +76,20 @@ function dayBtn(d: BoardData, t: ReportTrainee, acts: Mission[], day: number): s
     : `<span class="tag good daydone" title="Every Day ${dayNo(day)} activity is Competent">Day ${dayNo(day)} ✓</span>`;
 }
 
-export interface AssessCard { batch: string; on: boolean; exam: boolean; text: string }
+export interface AssessCard { batch: string; on: boolean; exam: boolean; info: ExamInfo | null; text: string }
+/** Trainer board: the state of the exam itself, which is opened in the Post-Test Sheet (not with Activate). */
+function examLine(x: ExamInfo | null): string {
+  if (!x) return '<b>Post-Test:</b> not linked to the lab yet. Paste the Post-Test Sheet link in <b>Settings › Post-Test Sheet URL</b> of the lab Sheet, so trainees see SUBMITTED after the exam.';
+  if (x.state === 'ERROR') return `<b>Post-Test:</b> the lab cannot read the Post-Test Sheet. ${esc(x.error ?? '')}`;
+  return `<b>Post-Test exam: ${x.state}</b> · ${x.submitted ?? 0} submitted · ${x.progress ?? 0} in progress. To ${x.state === 'OPEN' ? 'close' : 'open'} it: Post-Test Sheet › Settings › Exam Status. <button class="btn small" id="as-results">See scores</button>`;
+}
 function assessCard(a: AssessCard): string {
   return `<section class="ascard" aria-label="Post-Test and Institutional Assessment"><div class="ashead"><div><b>Post-Test and Institutional Assessment · ${esc(a.batch)}</b> <span class="tag ${a.on ? 'good' : ''}" id="as-state">${a.on ? 'ACTIVE' : 'LOCKED'}</span>
       <div class="small muted">${a.on ? 'Trainees of this batch can open them now.' : 'Trainees of this batch see a lock. Activate to open them and get the post to share.'}</div></div><span class="grow"></span>
       <button class="btn${a.on ? ' quiet' : ' primary'}" id="as-toggle">${a.on ? 'Lock for this batch' : 'Activate'}</button>
       <button class="btn primary" id="as-copy" ${a.on ? '' : 'disabled'}>📋 Copy post and links</button><button class="btn" id="as-share" ${a.on ? '' : 'disabled'}>Share…</button></div>
     ${a.exam ? '' : '<p class="note">The Post-Test has no server for this batch yet, so its link is not in the post. It is added when the server is connected.</p>'}
+    ${a.exam ? `<p class="small" id="as-exam">${examLine(a.info)}</p>` : ''}
     <details><summary>Read or edit the post</summary><textarea id="as-text" rows="14" aria-label="Post for the group chat">${esc(a.text)}</textarea></details></section>`;
 }
 

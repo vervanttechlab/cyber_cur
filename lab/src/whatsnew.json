@@ -1,5 +1,17 @@
 [
   {
+    "id": "2026-12-13-posttest-status",
+    "date": "13 Dec 2026",
+    "title": "Post-Test status",
+    "items": [
+      "📝 Day 10 now shows the status of your Post-Test: opens soon, open, in progress or submitted. After you submit, it shows the date and time your answers were received."
+    ],
+    "trainer": [
+      "Class report now has Day 10 · Post-Test: who passed, who has not taken it yet, the scores and rule problems, and an Allow retake button for each trainee.",
+      "The Trainer board shows whether the Post-Test exam is OPEN or CLOSED and how many trainees have submitted. To connect it: paste the new Code.gs in the batch's lab Sheet, run setup, paste the Post-Test Sheet link in Settings > Post-Test Sheet URL, and deploy a new version."
+    ]
+  },
+  {
     "id": "2026-12-13-assessment",
     "date": "13 Dec 2026",
     "title": "Post-Test and Institutional Assessment",

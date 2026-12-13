@@ -48,10 +48,10 @@ class Spreadsheet {
 
 /** Load Code.gs into a fresh sandbox. Returns the script globals plus handles to the fake world. */
 export function loadGas(codePath, { owner = 'trainer@example.com' } = {}) {
-  const ss = new Spreadsheet();
+  const ss = new Spreadsheet(), others = new Map(); // others: more Sheets by ID, e.g. the Post-Test Sheet
   const props = new Map(); const cache = new Map(); const outbox = [];
   const ctx = {
-    SpreadsheetApp: { openById: () => ss, getActiveSpreadsheet: () => ss },
+    SpreadsheetApp: { openById: (id) => { if (id === ss.getId()) return ss; if (others.has(id)) return others.get(id); throw new Error('You do not have permission to access the requested document.'); }, getActiveSpreadsheet: () => ss },
     PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => props.get(k) ?? null, setProperty: (k, v) => props.set(k, v) }) },
     CacheService: { getScriptCache: () => ({ get: (k) => cache.get(k) ?? null, put: (k, v) => cache.set(k, v), remove: (k) => cache.delete(k) }) },
     MailApp: { sendEmail: (o) => outbox.push(o) },
@@ -66,5 +66,6 @@ export function loadGas(codePath, { owner = 'trainer@example.com' } = {}) {
   vm.runInContext(readFileSync(codePath, 'utf-8'), ctx, { filename: 'Code.gs' });
   const post = (body) => JSON.parse(ctx.doPost({ postData: { contents: JSON.stringify(body) } }).content);
   const lastCode = (email) => { const m = [...outbox].reverse().find((o) => o.to === String(email).toLowerCase()); return m ? m.subject.match(/(\d{6})/)[1] : null; };
-  return { ctx, ss, outbox, post, lastCode, setSetting(name, value) { const sh = ss.getSheetByName('Settings'); const i = sh.rows.findIndex((r) => r[0] === name); sh.rows[i][1] = value; } };
+  const addSheet = (id, tabs) => { const x = new Spreadsheet(); for (const [n, rows] of Object.entries(tabs)) x.insertSheet(n).rows = rows; others.set(id, x); return x; };
+  return { ctx, ss, outbox, post, lastCode, cache, addSheet, setSetting(name, value) { const sh = ss.getSheetByName('Settings'); const i = sh.rows.findIndex((r) => r[0] === name); sh.rows[i][1] = value; } };
 }

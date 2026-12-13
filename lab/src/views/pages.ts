@@ -5,6 +5,7 @@ import type { Mission, ScenarioPack } from '../missions/types';
 import type { LabState } from '../ui/store';
 import { dayVideos, videoTitle, watchFor } from '../missions/watch';
 import { verdictLabel, when, type SubResult } from '../ui/submit';
+import type { ExamState } from '../ui/assess';
 
 export interface LessonPart { h: string; html: string; videos: string[] }
 export interface DayFile { name: string; href: string; size: string }
@@ -19,7 +20,7 @@ export interface PageCtx {
   activityDone(m: Mission): boolean;
   openToday(day: number): boolean;
   score(m: Mission): { ok: number; total: number } | null;
-  exam: { open: boolean; url: string; batch: string };   // Day 10 Post-Test of this batch ('' = no server yet)
+  exam: { state: ExamState; at?: number; url: string; batch: string };   // Day 10 Post-Test of this batch
   sub(m: Mission): SubResult | undefined;               // the latest submission (online, after the server has answered)
   redo(m: Mission): { note: string; at: number } | undefined;
   /** Trainer accounts: the class results of an activity (from the Trainer board), or null while loading. */
@@ -67,15 +68,20 @@ function rowNote(c: PageCtx, m: Mission): string {
 
 /** The Day 10 row: the Post-Test is its own page with its own server, not a lab activity. */
 function examRow(c: PageCtx): string {
-  const on = c.exam.open && !!c.exam.url;
-  return `<a class="row daysrow${on ? '' : ' closed'}" href="#/post-test"><div class="num">Day 10</div><div><div class="title">Post-Test</div><div class="sub">50 questions · 75 minutes · one attempt</div></div>
-    <div class="status">${on ? '<span class="tag solid">OPEN TODAY</span>' : `<span class="tag">${c.exam.open ? 'OPENS SOON' : 'LOCKED'}</span>`}</div><div class="chev">${on ? chev : lock}</div></a>`;
+  const s = c.exam.state, shut = s === 'LOCKED' || s === 'SOON';
+  const tag = { LOCKED: '<span class="tag">LOCKED</span>', SOON: '<span class="tag">OPENS SOON</span>', OPEN: '<span class="tag solid">OPEN TODAY</span>', PROGRESS: '<span class="tag warn">IN PROGRESS</span>', SUBMITTED: '<span class="tag good">SUBMITTED ✓</span>' }[s];
+  return `<a class="row daysrow${shut ? ' closed' : ''}" href="#/post-test"><div class="num">Day 10</div><div><div class="title">Post-Test</div><div class="sub">50 questions · 75 minutes · one attempt</div></div>
+    <div class="status">${tag}</div><div class="chev">${shut ? lock : chev}</div></a>`;
 }
 export function examHtml(c: PageCtx): string {
-  const { open, url, batch } = c.exam;
-  return `<div class="pagehead"><div class="kicker">Day 10 · ${esc(batch)}</div><h2>Post-Test</h2><div class="meta">50 questions · 75 minutes · one attempt · passing score 38 out of 50</div></div>
-    ${!open ? `<p class="gate-note">🔒 The Post-Test is not active yet for ${esc(batch)}. Your trainer will activate it and send you the link.</p>` : !url ? '<p class="gate-note">🔒 The Post-Test opens soon. Your trainer will tell you when it is ready.</p>'
-      : `<div class="toolrow"><a class="btn primary" id="btn-exam" href="${esc(url)}" target="_blank" rel="noopener">Open the Post-Test</a></div>`}
+  const { state, at, url, batch } = c.exam;
+  const btn = (label: string) => `<div class="toolrow"><a class="btn primary" id="btn-exam" href="${esc(url)}" target="_blank" rel="noopener">${label}</a></div>`;
+  const head = `<div class="pagehead"><div class="kicker">Day 10 · ${esc(batch)}</div><h2>Post-Test</h2><div class="meta">50 questions · 75 minutes · one attempt · passing score 38 out of 50</div></div>`;
+  if (state === 'SUBMITTED') return `${head}<p class="note good" id="exam-state"><b>SUBMITTED ✓</b> Your answers were received${at ? ` on ${esc(when(at))}` : ''}. Wait for your trainer to announce the results.</p>`;
+  return `${head}
+    ${state === 'LOCKED' ? `<p class="gate-note">🔒 The Post-Test is not active yet for ${esc(batch)}. Your trainer will activate it and send you the link.</p>`
+      : state === 'SOON' ? '<p class="gate-note">🔒 The Post-Test opens soon. Your trainer will tell you when it is ready.</p>'
+      : state === 'PROGRESS' ? `<p class="note" id="exam-state"><b>IN PROGRESS.</b> You started the Post-Test and have not submitted it. The timer is still running. Continue on the same computer and browser.</p>${btn('Continue the Post-Test')}` : btn('Open the Post-Test')}
     <div class="label">Before you start</div>
     <ul><li>Use a laptop or desktop with Chrome or Edge, and only one monitor.</li><li>Your camera must stay on. It takes a photo from time to time. Only your trainer can see the photos.</li>
       <li>Do not open a new tab, leave full screen, copy, paste or take a screenshot. Each one takes 5 minutes off your time.</li><li>Sign in with the same email you use in this lab.</li></ul>`;

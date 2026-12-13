@@ -185,3 +185,12 @@ TROUBLESHOOTING
   • A trainee must sign in again on every device: run  signOutEverywhere("their@email")  from the editor.
   • "Offline: saved on this PC, will retry" in the lab: no internet; nothing is lost, it uploads later.
   • Gmail quota: personal Gmail sends about 100 emails/day — enough for a class (one code per new device).
+
+POST-TEST STATUS, SCORES AND RETAKE (13 Dec 2026)
+  Settings > "Post-Test Sheet URL" = the link of this batch's Post-Test Sheet (same Google account as this script).
+  - Trainees see on Day 10: opens soon, open, in progress or submitted with the date and time. Never a score.
+  - Trainer: Class report > Day 10 · Post-Test shows who passed, who has not taken it yet, the scores and the rule problems.
+  - Allow retake (Class report) gives one trainee one new attempt. The old result row moves to the "Previous Attempts"
+    tab of the Post-Test Sheet. The trainee can start only while Exam Status is OPEN.
+  UPDATE: paste the new Code.gs, run setup once (adds the setting), paste the link, then Deploy > Manage deployments >
+  Edit > New version. The URL stays the same. The Post-Test script itself does not change.

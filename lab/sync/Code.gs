@@ -68,6 +68,7 @@ const SETTINGS_SPEC = [
   ['Trainer Emails', '', 'Comma-separated. These accounts see every day unlocked (for testing and demonstrations).'],
   ['Assessment Active', '', 'YES = trainees can open the Post-Test (Day 10) and the Institutional Assessment (Day 11-15). NO = locked. Empty = the default of the batch. Use the Activate button on the Trainer board.'],
   ['Answer Sharing', '', 'Days on which team members may share activity answers and copy them from each other, e.g. 2,3 or ALL. Empty = sharing off. Every copy is listed in the Copies tab and flagged on the Trainer board.'],
+  ['Post-Test Sheet URL', '', 'Paste the link of this batch\'s Post-Test Sheet. The lab then shows each trainee: opens soon, open, in progress or submitted (never the score). Empty = the lab cannot tell.'],
 ];
 
 // ------------------------------------------------------------------ web entry points
@@ -88,7 +89,7 @@ function doPost(e) {
     const handlers = { info: info_, requestCode: requestCode_, verify: verify_, load: load_, save: save_, status: status_, report: report_,
       room: room_, typing: typing_, chatSend: chatSend_, chatHide: chatHide_, share: share_, shared: shared_, teamSet: teamSet_,
       submit: submit_, mine: mine_, board: board_, submission: submission_, grade: grade_, gradeDay: gradeDay_, submitFor: submitFor_, redo: redo_,
-      trainee: trainee_, classLog: classLog_, assessSet: assessSet_ };
+      trainee: trainee_, classLog: classLog_, assessSet: assessSet_, examRetake: examRetake_ };
     const h = handlers[req.action];
     if (!h) throw new Error('Unknown action.');
     return json_(Object.assign({ ok: true }, h(ss, req)));
@@ -105,12 +106,103 @@ function info_(ss) {
   return { open: s.open, requireRoster: s.requireRoster, openDays: s.openDays, assess: s.assess };
 }
 
+/**
+ * Day 10 Post-Test, read from the batch's Post-Test Sheet (Settings > Post-Test Sheet URL). null = no link yet.
+ * A trainee gets only their own state: CLOSED, OPEN, PROGRESS or SUBMITTED (with the time). Never a score.
+ * The trainer gets OPEN or CLOSED and the counts, or the reason the Sheet cannot be read.
+ */
+function exam_(s, who) {
+  if (!s.examUrl) return null;
+  const x = examData_(s.examUrl);
+  if (x.error) return who.trainer ? { state: 'ERROR', error: x.error } : null;
+  const running = function (e) { return !x.done[e] && x.started[e] > Date.now() - x.limit; };
+  const now = x.open ? 'OPEN' : 'CLOSED';
+  if (who.trainer) return { state: now, submitted: Object.keys(x.done).length, progress: Object.keys(x.started).filter(running).length };
+  if (x.done[who.email]) return { state: 'SUBMITTED', at: x.done[who.email] };
+  return { state: running(who.email) ? 'PROGRESS' : now };
+}
+
+const RETAKE = 'Retake allowed', PAST = 'Previous Attempts';
+/** Opens the batch's Post-Test Sheet: { px, rows(tab, columns) }. Throws a message the trainer can act on. */
+function examSheet_(url) {
+  const id = (String(url).match(/\/d\/([\w-]{20,})/) || [])[1];
+  if (!id) throw new Error('The Post-Test Sheet URL in Settings is not a Google Sheet link.');
+  const px = SpreadsheetApp.openById(id);
+  const rows = function (name, cols) {
+    const sh = px.getSheetByName(name);
+    if (!sh) throw new Error('The Post-Test Sheet URL in Settings opens a Sheet that has no "' + name + '" tab. Paste the link of the Post-Test Sheet.');
+    return sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, cols || sh.getLastColumn()).getValues() : [];
+  };
+  return { px: px, rows: rows };
+}
+
+/** Trainer's Class report: adds each trainee's Post-Test result (p.exam) and returns the state of the exam. */
+function examReport_(s, person) {
+  if (!s.examUrl) return null;
+  try {
+    const x = examSheet_(s.examUrl), d = examData_(s.examUrl);
+    if (d.error) throw new Error(d.error);
+    const ms = function (v) { return new Date(v).getTime() || 0; };
+    const res = x.rows('Results by Area'), head = x.px.getSheetByName('Results by Area').getRange(1, 1, 1, x.px.getSheetByName('Results by Area').getLastColumn()).getValues()[0].map(String);
+    const col = function (r, name) { const i = head.indexOf(name); return i < 0 ? '' : r[i]; };
+    const at = function (email, name) { const p = person(email); if (p && !p.name) p.name = String(name || ''); if (p && !p.exam) p.exam = { state: 'NONE', at: 0, score: 0, pct: 0, result: '', flag: '', status: '', past: [] }; return p && p.exam; };
+    if (x.px.getSheetByName(PAST)) x.rows(PAST).forEach(function (r) { const e = at(r[1], col(r, 'Full Name')); if (e) e.past.push({ at: ms(r[0]), score: Number(col(r, 'Total Score')) || 0 }); });
+    res.forEach(function (r) {
+      const e = at(r[1], col(r, 'Full Name')); if (!e) return;
+      Object.assign(e, { state: 'SUBMITTED', at: ms(r[0]), score: Number(col(r, 'Total Score')) || 0, pct: Number(col(r, 'Total %')) || 0, result: String(col(r, 'Result')), flag: String(col(r, 'Integrity Flag')), status: String(col(r, 'Submission Status')) });
+    });
+    Object.keys(d.started).forEach(function (m) { if (!d.done[m] && d.started[m] > Date.now() - d.limit) { const e = at(m); if (e && e.state !== 'SUBMITTED') { e.state = 'PROGRESS'; e.at = d.started[m]; } } });
+    return { state: d.open ? 'OPEN' : 'CLOSED' };
+  } catch (err) { return { state: 'ERROR', error: String(err && err.message ? err.message : err) }; }
+}
+
+/**
+ * Trainer only: lets one trainee take the Post-Test again. The result row moves to the "Previous Attempts" tab of the
+ * Post-Test Sheet (nothing is deleted), so the exam server no longer sees a finished attempt for that email.
+ */
+function examRetake_(ss, req) {
+  const who = trainerOnly_(ss, req), s = getSettings_(ss), email = String(req.email || '').trim().toLowerCase();
+  if (!s.examUrl) throw new Error('Paste the Post-Test Sheet link in Settings > Post-Test Sheet URL first.');
+  const x = examSheet_(s.examUrl), sh = x.px.getSheetByName('Results by Area'), all = x.rows('Results by Area');
+  const hits = all.map(function (r, i) { return String(r[1]).trim().toLowerCase() === email ? i : -1; }).filter(function (i) { return i >= 0; });
+  if (!email || !hits.length) throw new Error('This trainee has no submitted Post-Test. Refresh the report.');
+  let past = x.px.getSheetByName(PAST);
+  if (!past) { past = x.px.insertSheet(PAST); past.appendRow(sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0]); }
+  hits.forEach(function (i) { past.appendRow(all[i].map(function (v) { return typeof v === 'string' && /^[=+@-]/.test(v) ? "'" + v : v; })); }); // text stays text
+  hits.reverse().forEach(function (i) { sh.deleteRow(i + 2); });
+  x.px.getSheetByName('Attempt Log').appendRow([new Date(), email, String(all[hits[0]][2] || ''), RETAKE, 'Allowed from the CTM Virtual Lab by ' + who.email]);
+  CacheService.getScriptCache().remove('EXAM_' + s.examUrl.slice(-200));
+  log_(ss, who.email, 'Post-Test', 'Retake allowed: ' + email);
+  return { email: email };
+}
+
+/** The whole class at once, kept for 20 seconds, so 40 labs asking every minute open the Post-Test Sheet only a few times. */
+function examData_(url) {
+  const cache = CacheService.getScriptCache(), key = 'EXAM_' + url.slice(-200), hit = cache.get(key);
+  if (hit) return JSON.parse(hit);
+  let out;
+  try {
+    const rows = examSheet_(url).rows;
+    const mail = function (v) { return String(v).trim().toLowerCase(); }, ms = function (v) { return new Date(v).getTime() || 1; };
+    out = { open: false, limit: 0, done: {}, started: {} };
+    rows('Results by Area', 2).forEach(function (r) { if (r[1]) out.done[mail(r[1])] = ms(r[0]); });
+    const set = {};
+    rows('Settings', 2).forEach(function (r) { set[String(r[0]).trim()] = r[1]; });
+    out.open = String(set['Exam Status'] || '').trim().toUpperCase() === 'OPEN';
+    // an exam that was never submitted is recorded by the Post-Test server a few minutes after its time ends
+    out.limit = ((Number(set['Duration (minutes)']) || 75) + (Number(set['Grace period (minutes)']) || 0) + 10) * 60000;
+    rows('Attempt Log', 4).forEach(function (r) { if (r[3] === 'Started') out.started[mail(r[1])] = ms(r[0]); else if (r[3] === RETAKE) delete out.started[mail(r[1])]; });
+  } catch (err) { out = { error: String(err && err.message ? err.message : err) }; }
+  try { cache.put(key, JSON.stringify(out), 20); } catch (e) { /* too large to keep: read it again next time */ }
+  return out;
+}
+
 /** The lab asks this every minute: which days' Activities are open right now. */
 function status_(ss, req) {
   const who = auth_(ss, req.token);
   const me = touch_(ss, who, req.mission);
   const s = getSettings_(ss);
-  return { trainer: who.trainer, openDays: s.openDays, assess: s.assess, shareDays: s.shareDays, team: me.team, online: online_(me), chat: chatVersions_(ss, me), subs: mySubs_(ss, who.email),
+  return { trainer: who.trainer, openDays: s.openDays, assess: s.assess, exam: exam_(s, who), shareDays: s.shareDays, team: me.team, online: online_(me), chat: chatVersions_(ss, me), subs: mySubs_(ss, who.email),
     shares: me.trainer ? [] : teamShares_(ss, me.team, who.email, s.shareDays) };
 }
 
@@ -157,13 +249,13 @@ function verify_(ss, req) {
   touch_(ss, { email: c.email, trainer: c.trainer }, '', { name: c.name, seat: c.seat });
   log_(ss, c.email, 'Signed in', 'Seat ' + c.seat + (c.trainer ? ' (trainer)' : ''));
   const saved = readState_(ss, c.email);
-  return { token: token, email: c.email, name: c.name, seat: c.seat, trainer: c.trainer, state: saved.state, updated: saved.updated, openDays: getSettings_(ss).openDays, assess: getSettings_(ss).assess };
+  return { token: token, email: c.email, name: c.name, seat: c.seat, trainer: c.trainer, state: saved.state, updated: saved.updated, openDays: getSettings_(ss).openDays, assess: getSettings_(ss).assess, exam: exam_(getSettings_(ss), c) };
 }
 
 function load_(ss, req) {
   const who = auth_(ss, req.token);
   const saved = readState_(ss, who.email);
-  return { email: who.email, trainer: who.trainer, state: saved.state, updated: saved.updated, openDays: getSettings_(ss).openDays, assess: getSettings_(ss).assess };
+  return { email: who.email, trainer: who.trainer, state: saved.state, updated: saved.updated, openDays: getSettings_(ss).openDays, assess: getSettings_(ss).assess, exam: exam_(getSettings_(ss), who) };
 }
 
 function save_(ss, req) {
@@ -222,8 +314,9 @@ function report_(ss, req) {
       });
     });
   }
+  const exam = examReport_(s, person);
   const list = Object.keys(people).map(function (k) { return people[k]; }).sort(function (a, b) { return (a.seat || 99) - (b.seat || 99) || a.email.localeCompare(b.email); });
-  return { trainees: list, openDays: s.openDays, generated: Date.now() };
+  return { trainees: list, openDays: s.openDays, exam: exam, generated: Date.now() };
 }
 
 // ------------------------------------------------------------------ submissions (the trainee turns in an activity) + trainer board
@@ -1150,6 +1243,7 @@ function getSettings_(ss) {
     openDays: open ? days(od) : [],
     assess: !open ? false : { YES: true, NO: false }[String(m['Assessment Active'] || '').trim().toUpperCase()] === undefined ? null : String(m['Assessment Active']).trim().toUpperCase() === 'YES',
     shareDays: days(m['Answer Sharing']),
+    examUrl: String(m['Post-Test Sheet URL'] || '').trim(),
     requireRoster: String(m['Require Roster'] || 'NO').trim().toUpperCase() === 'YES',
     trainers: String(m['Trainer Emails'] || '').split(',').map(function (x) { return x.trim().toLowerCase(); }).filter(String),
   };
